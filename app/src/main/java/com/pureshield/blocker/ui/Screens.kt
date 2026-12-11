@@ -25,7 +25,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
@@ -91,46 +90,39 @@ fun HomeDashboardScreen(
     guardStatus: SystemGuardStatus,
     onToggleVpn: () -> Unit,
     onSetupPrivateDns: () -> Unit,
+    onOpenAlwaysOnVpn: () -> Unit,
     onToggleAdBlock: (Boolean) -> Unit,
     onToggleAdultBlock: (Boolean) -> Unit,
-    onToggleAntiBypass: (Boolean) -> Unit,
-    onToggleAccessibilityGuard: (Boolean) -> Unit,
-    onOpenAccessibilitySettings: () -> Unit,
-    onToggleDeviceAdmin: () -> Unit
+    onToggleAntiBypass: (Boolean) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     val netInfo = guardStatus.networkInfo
-    val hasAlwaysOnNonVpnProtection = netInfo.isFamilyPrivateDnsConfigured ||
-        (guardStatus.accessibilityEnabled && state.accessibilityGuardEnabled)
-    val isAnyProtectionActive = state.isVpnActive || hasAlwaysOnNonVpnProtection
+    val hasNonVpnProtection = netInfo.isFamilyPrivateDnsConfigured
+    val isAnyProtectionActive = state.isVpnActive || hasNonVpnProtection
 
     val statusColor by animateColorAsState(
         targetValue = when {
             state.isVpnActive -> colors.primary
-            hasAlwaysOnNonVpnProtection -> colors.secondary
+            hasNonVpnProtection -> colors.secondary
             else -> colors.error
         },
         label = "statusColor"
     )
 
     val statusTitle = when {
-        state.isVpnActive && hasAlwaysOnNonVpnProtection -> "Full 3-Layer Shield Active"
+        state.isVpnActive && hasNonVpnProtection -> "Full Dual-Layer Shield Active"
         state.isVpnActive -> "Local VPN Shield Active"
-        netInfo.isFamilyPrivateDnsConfigured && guardStatus.accessibilityEnabled ->
-            "Protected (VPN-Free Always-On)"
-        netInfo.isFamilyPrivateDnsConfigured -> "Private DNS Shield Active (VPN Off)"
-        guardStatus.accessibilityEnabled && state.accessibilityGuardEnabled ->
-            "Browser Guard Active (VPN Off)"
+        hasNonVpnProtection -> "Protected (VPN-Free Private DNS)"
         else -> "Protection Inactive"
     }
 
     val statusSubtitle = when {
-        netInfo.isExternalVpnActive ->
-            "Another VPN is running — Private DNS & Browser Guard stay active"
+        netInfo.isExternalVpnActive && hasNonVpnProtection ->
+            "Another VPN is running — OS Private DNS stays active"
         isAnyProtectionActive ->
-            "Blocking ads & sexual content across your phone (works with VPN ON or OFF)"
+            "Blocking ads, sexual sites & enforcing SafeSearch (VPN ON or OFF)"
         else ->
-            "Enable Private DNS, Browser Guard, or Local VPN below"
+            "Tap below to enable Local VPN or OS Private DNS"
     }
 
     LazyColumn(
@@ -308,71 +300,26 @@ fun HomeDashboardScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Shield,
-                            tint = if (guardStatus.accessibilityEnabled) colors.primary else WarnAmber,
+                            imageVector = Icons.Rounded.VpnKey,
+                            tint = colors.primary,
                             contentDescription = null
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Browser Search & Anti-Tamper Guard",
+                                text = "Always-On VPN Lock",
                                 color = colors.onSurface,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 15.sp
                             )
                             Text(
-                                text = if (guardStatus.accessibilityEnabled) {
-                                    "Active 24/7 (works with VPN ON or OFF)"
-                                } else {
-                                    "Enable in Accessibility Settings to block explicit searches & popups even with VPN off"
-                                },
-                                color = if (guardStatus.accessibilityEnabled) colors.primary else WarnAmber,
-                                fontSize = 12.sp
-                            )
-                        }
-                        if (guardStatus.accessibilityEnabled) {
-                            Switch(
-                                checked = state.accessibilityGuardEnabled,
-                                onCheckedChange = onToggleAccessibilityGuard
-                            )
-                        } else {
-                            OutlinedButton(onClick = onOpenAccessibilitySettings) {
-                                Text("Enable", fontSize = 12.sp)
-                            }
-                        }
-                    }
-
-                    HorizontalDivider(color = colors.surfaceVariant)
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.AdminPanelSettings,
-                            tint = if (guardStatus.deviceAdminEnabled) colors.primary else colors.onSurfaceVariant,
-                            contentDescription = null
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Uninstall Protection (Device Admin)",
-                                color = colors.onSurface,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp
-                            )
-                            Text(
-                                text = if (guardStatus.deviceAdminEnabled) {
-                                    "Active — app cannot be uninstalled casually"
-                                } else {
-                                    "Prevent accidental or unauthorized removal"
-                                },
+                                text = "Keep Local VPN locked on in Android VPN Settings",
                                 color = colors.onSurfaceVariant,
                                 fontSize = 12.sp
                             )
                         }
-                        OutlinedButton(onClick = onToggleDeviceAdmin) {
-                            Text(if (guardStatus.deviceAdminEnabled) "Disable" else "Enable", fontSize = 12.sp)
+                        OutlinedButton(onClick = onOpenAlwaysOnVpn) {
+                            Text("Settings", fontSize = 12.sp)
                         }
                     }
                 }

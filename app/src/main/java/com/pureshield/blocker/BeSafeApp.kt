@@ -6,7 +6,7 @@ import android.app.NotificationManager
 import android.os.Build
 import com.pureshield.blocker.data.ShieldRepository
 
-class PureShieldApp : Application() {
+class BeSafeApp : Application() {
 
     lateinit var repository: ShieldRepository
         private set
@@ -34,9 +34,9 @@ class PureShieldApp : Application() {
     }
 
     companion object {
-        const val VPN_CHANNEL_ID = "pureshield_vpn_channel"
+        const val VPN_CHANNEL_ID = "besafe_vpn_channel"
         @Volatile
-        lateinit var instance: PureShieldApp
+        lateinit var instance: BeSafeApp
             private set
     }
 }

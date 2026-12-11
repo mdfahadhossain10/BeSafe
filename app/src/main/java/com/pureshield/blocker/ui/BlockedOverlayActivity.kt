@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import com.pureshield.blocker.MainActivity
-import com.pureshield.blocker.PureShieldApp
+import com.pureshield.blocker.BeSafeApp
 import com.pureshield.blocker.R
 import com.pureshield.blocker.ui.theme.PureShieldTheme
 
@@ -41,7 +41,7 @@ class BlockedOverlayActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val isDark = (application as? PureShieldApp)?.repository?.prefs?.isDarkTheme ?: true
+        val isDark = (application as? BeSafeApp)?.repository?.prefs?.isDarkTheme ?: true
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = !isDark
             isAppearanceLightNavigationBars = !isDark

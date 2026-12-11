@@ -2,7 +2,6 @@ package com.pureshield.blocker
 
 import android.Manifest
 import android.app.Activity
-import android.app.admin.DevicePolicyManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.VpnService
@@ -57,7 +56,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import com.pureshield.blocker.data.NetworkDnsHelper
-import com.pureshield.blocker.guard.ShieldDeviceAdminReceiver
 import com.pureshield.blocker.ui.ActivityLogScreen
 import com.pureshield.blocker.ui.BlocklistsScreen
 import com.pureshield.blocker.ui.HomeDashboardScreen
@@ -83,12 +81,6 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.RequestPermission()
     ) { _ ->
         requestVpnStart()
-    }
-
-    private val deviceAdminLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { _ ->
-        viewModel.refreshSystemGuardStatus()
     }
 
     @OptIn(ExperimentalMaterial3Api::class)
@@ -232,6 +224,9 @@ class MainActivity : ComponentActivity() {
                                     }
                                 },
                                 onSetupPrivateDns = openPrivateDnsSetup,
+                                onOpenAlwaysOnVpn = {
+                                    startActivity(Intent(Settings.ACTION_VPN_SETTINGS))
+                                },
                                 onToggleAdBlock = { enabled ->
                                     if (!enabled) {
                                         runWithPinCheck { viewModel.setAdBlocking(false) }
@@ -251,33 +246,6 @@ class MainActivity : ComponentActivity() {
                                         runWithPinCheck { viewModel.setStrictAntiBypass(false) }
                                     } else {
                                         viewModel.setStrictAntiBypass(true)
-                                    }
-                                },
-                                onToggleAccessibilityGuard = { enabled ->
-                                    if (!enabled) {
-                                        runWithPinCheck { viewModel.setAccessibilityGuard(false) }
-                                    } else {
-                                        viewModel.setAccessibilityGuard(true)
-                                    }
-                                },
-                                onOpenAccessibilitySettings = {
-                                    startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-                                },
-                                onToggleDeviceAdmin = {
-                                    if (guardStatus.deviceAdminEnabled) {
-                                        runWithPinCheck { viewModel.deactivateDeviceAdmin() }
-                                    } else {
-                                        val intent = Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply {
-                                            putExtra(
-                                                DevicePolicyManager.EXTRA_DEVICE_ADMIN,
-                                                ShieldDeviceAdminReceiver.componentName(this@MainActivity)
-                                            )
-                                            putExtra(
-                                                DevicePolicyManager.EXTRA_ADD_EXPLANATION,
-                                                getString(R.string.device_admin_description)
-                                            )
-                                        }
-                                        deviceAdminLauncher.launch(intent)
                                     }
                                 }
                             )

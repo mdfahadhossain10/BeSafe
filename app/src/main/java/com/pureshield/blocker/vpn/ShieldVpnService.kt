@@ -10,7 +10,7 @@ import android.os.Build
 import android.os.ParcelFileDescriptor
 import androidx.core.app.NotificationCompat
 import com.pureshield.blocker.MainActivity
-import com.pureshield.blocker.PureShieldApp
+import com.pureshield.blocker.BeSafeApp
 import com.pureshield.blocker.R
 import com.pureshield.blocker.data.BlockReason
 import java.io.FileInputStream
@@ -31,7 +31,7 @@ class ShieldVpnService : VpnService() {
     private var workerPool: ExecutorService? = null
     private val tunWriteLock = Any()
 
-    private val repository by lazy { (application as PureShieldApp).repository }
+    private val repository by lazy { (application as BeSafeApp).repository }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
@@ -259,7 +259,7 @@ class ShieldVpnService : VpnService() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        return NotificationCompat.Builder(this, PureShieldApp.VPN_CHANNEL_ID)
+        return NotificationCompat.Builder(this, BeSafeApp.VPN_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_shield_status)
             .setContentTitle(getString(R.string.vpn_notification_title))
             .setContentText(getString(R.string.vpn_notification_text))
