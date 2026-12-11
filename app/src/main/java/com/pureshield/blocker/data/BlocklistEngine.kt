@@ -50,7 +50,10 @@ class BlocklistEngine(private val context: Context) {
         "google.com", "www.google.com", "youtube.com", "www.youtube.com",
         "m.youtube.com", "youtu.be", "wikipedia.org", "en.wikipedia.org",
         "github.com", "android.com", "whatsapp.com", "play.google.com",
-        "cloudflare.com", "microsoft.com", "apple.com"
+        "cloudflare.com", "microsoft.com", "apple.com",
+        "family.adguard-dns.com", "dns-family.adguard.com",
+        "family.cloudflare-dns.com", "adult-filter-dns.cleanbrowsing.org",
+        "family-filter-dns.cleanbrowsing.org", "doh.cleanbrowsing.org"
     )
 
     fun reload(prefs: ShieldPreferences): BlocklistStats {
@@ -101,6 +104,11 @@ class BlocklistEngine(private val context: Context) {
         // Explicit custom blocks always apply first
         if (matchesDomainSet(domain, customBlocked)) {
             return BlockReason.CUSTOM
+        }
+
+        // Never block Family-Safe DNS endpoints required by Android Private DNS
+        if (matchesDomainSet(domain, safeDomainsWhitelist)) {
+            return BlockReason.NONE
         }
 
         // Strict adult content checks (cannot be bypassed by accidental whitelist if core adult list matches,
@@ -180,6 +188,7 @@ class BlocklistEngine(private val context: Context) {
 
     fun evaluateWebRequestUrl(
         rawUrl: String,
+        isMainFrame: Boolean,
         adEnabled: Boolean,
         adultEnabled: Boolean,
         strictBypassEnabled: Boolean
@@ -203,7 +212,7 @@ class BlocklistEngine(private val context: Context) {
         )
         if (domainDecision != BlockReason.NONE) return domainDecision
 
-        if (adultEnabled) {
+        if (adultEnabled && isMainFrame) {
             val pathAndQuery = url.substringAfter(host, "")
             if (pathAndQuery.isNotEmpty() && containsAdultContentText(pathAndQuery.replace('/', ' ').replace('&', ' '))) {
                 return BlockReason.ADULT

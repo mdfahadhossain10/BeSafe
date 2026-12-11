@@ -1,5 +1,5 @@
-# DNS-over-HTTPS (DoH) & Private DNS Bypass Domains
-# Returning NXDOMAIN for use-application-dns.net signals browsers (e.g. Firefox) to disable DoH
+# Non-Family DNS-over-HTTPS (DoH) Bypass Domains
+# Note: Family-safe DNS servers (family.adguard-dns.com, doh.cleanbrowsing.org) are intentionally allowed!
 use-application-dns.net
 dns.google
 dns.google.com
@@ -8,19 +8,14 @@ cloudflare-dns.com
 mozilla.cloudflare-dns.com
 1dot1dot1dot1.cloudflare-dns.com
 chrome.cloudflare-dns.com
-security.cloudflare-dns.com
 dns.quad9.net
 dns9.quad9.net
 dns10.quad9.net
 dns11.quad9.net
 doh.opendns.com
-doh.familyshield.opendns.com
-doh.cleanbrowsing.org
 dns.nextdns.io
 dns.adguard.com
 dns.adguard-dns.com
-dns-family.adguard.com
-family.adguard-dns.com
 doh.libredns.gr
 dns.switch.ch
 doh.dns.sb

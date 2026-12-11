@@ -121,6 +121,20 @@ object DnsPacket {
         return out.toByteArray()
     }
 
+    fun buildServFailResponse(queryBytes: ByteArray, query: ParsedDnsQuery): ByteArray {
+        val out = java.io.ByteArrayOutputStream(query.questionEndOffset)
+        out.write(queryBytes[0].toInt() and 0xFF)
+        out.write(queryBytes[1].toInt() and 0xFF)
+        out.write(0x80 or (queryBytes[2].toInt() and 0x79))
+        out.write(0x82) // RA=1, RCODE=2 (SERVFAIL)
+        out.write(0x00); out.write(0x01) // QDCOUNT=1
+        out.write(0x00); out.write(0x00)
+        out.write(0x00); out.write(0x00)
+        out.write(0x00); out.write(0x00)
+        out.write(queryBytes, 12, query.questionEndOffset - 12)
+        return out.toByteArray()
+    }
+
     /**
      * Checks whether an upstream Family DNS (e.g. AdGuard Family / Cloudflare Family)
      * sinkholed the query by returning NXDOMAIN or a 0.0.0.0 / :: answer.

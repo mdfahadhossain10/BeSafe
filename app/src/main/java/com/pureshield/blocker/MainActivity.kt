@@ -274,7 +274,7 @@ class MainActivity : ComponentActivity() {
                             1 -> SafeWatchScreen(
                                 externalUrl = sharedWatchUrl.value,
                                 onConsumeExternalUrl = { sharedWatchUrl.value = null },
-                                onEvaluateWebUrl = { url -> viewModel.evaluateWebUrl(url) },
+                                onEvaluateWebUrl = { url, isMainFrame -> viewModel.evaluateWebUrl(url, isMainFrame) },
                                 onEvaluateInput = { text, isUrl -> viewModel.evaluateBrowserInput(text, isUrl) },
                                 onRecordBlock = { snippet, reason -> viewModel.recordWebBlock(snippet, reason) }
                             )

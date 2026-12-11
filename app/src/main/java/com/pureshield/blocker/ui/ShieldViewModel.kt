@@ -68,10 +68,11 @@ class ShieldViewModel(application: Application) : AndroidViewModel(application) 
 
     fun clearStats() = repository.clearLogsAndStats()
 
-    fun evaluateWebUrl(url: String): BlockReason {
+    fun evaluateWebUrl(url: String, isMainFrame: Boolean): BlockReason {
         val prefs = repository.prefs
         return repository.blocklistEngine.evaluateWebRequestUrl(
             rawUrl = url,
+            isMainFrame = isMainFrame,
             adEnabled = prefs.adBlockingEnabled,
             adultEnabled = prefs.adultBlockingEnabled,
             strictBypassEnabled = prefs.strictAntiBypassEnabled

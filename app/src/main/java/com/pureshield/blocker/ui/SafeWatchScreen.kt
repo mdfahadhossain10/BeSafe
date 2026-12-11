@@ -139,7 +139,7 @@ private val YOUTUBE_AD_BLOCK_JS = """
 fun SafeWatchScreen(
     externalUrl: String?,
     onConsumeExternalUrl: () -> Unit,
-    onEvaluateWebUrl: (String) -> BlockReason,
+    onEvaluateWebUrl: (String, Boolean) -> BlockReason,
     onEvaluateInput: (String, Boolean) -> BlockReason,
     onRecordBlock: (String, BlockReason) -> Unit
 ) {
@@ -400,7 +400,7 @@ fun SafeWatchScreen(
                                 if (!url.startsWith("http://") && !url.startsWith("https://")) {
                                     return true
                                 }
-                                val decision = onEvaluateWebUrl(url)
+                                val decision = onEvaluateWebUrl(url, true)
                                 if (decision == BlockReason.ADULT || decision == BlockReason.CUSTOM) {
                                     onRecordBlock(url.substringAfter("://").substringBefore('/'), decision)
                                     blockedBanner = "Blocked by BeSafe (${decision.label})"
@@ -416,7 +416,7 @@ fun SafeWatchScreen(
                                 val url = request?.url?.toString() ?: return null
                                 if (!url.startsWith("http://") && !url.startsWith("https://")) return null
 
-                                val decision = onEvaluateWebUrl(url)
+                                val decision = onEvaluateWebUrl(url, request?.isForMainFrame == true)
                                 if (decision != BlockReason.NONE) {
                                     val host = url.substringAfter("://").substringBefore('/')
                                     onRecordBlock(host, decision)
