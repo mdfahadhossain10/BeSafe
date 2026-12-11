@@ -855,7 +855,7 @@ fun SettingsSecurityScreen(
                     }
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Open Android VPN Settings, tap the gear icon next to PureShield, and enable 'Always-on VPN' if you want the local VPN filter locked on at all times.",
+                        text = "Open Android VPN Settings, tap the gear icon next to BeSafe, and enable 'Always-on VPN' if you want the local VPN filter locked on at all times.",
                         color = TextSecondary,
                         fontSize = 12.sp,
                         lineHeight = 18.sp

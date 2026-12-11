@@ -152,7 +152,7 @@ class ContentGuardAccessibilityService : AccessibilityService() {
         val texts = ArrayList<String>(40)
         collectTexts(root, texts, 0)
         val joined = texts.joinToString(" ").lowercase(Locale.US)
-        if (!joined.contains("pureshield")) return false
+        if (!joined.contains("besafe") && !joined.contains("pureshield")) return false
 
         return joined.contains("disconnect") ||
             joined.contains("forget vpn") ||

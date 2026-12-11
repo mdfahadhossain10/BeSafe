@@ -94,9 +94,9 @@ class BlockedOverlayActivity : ComponentActivity() {
 
                         Text(
                             text = if (isTamper) {
-                                "PureShield is protected by your security PIN. Open PureShield and verify your PIN before changing protection settings."
+                                "BeSafe is protected by your security PIN. Open BeSafe and verify your PIN before changing protection settings."
                             } else {
-                                "PureShield blocked access to adult or sexual content on this device to keep your phone clean and safe."
+                                "BeSafe blocked access to adult or sexual content on this device to keep your phone clean and safe."
                             },
                             color = Color(0xFF94A3B8),
                             fontSize = 15.sp,
@@ -144,7 +144,7 @@ class BlockedOverlayActivity : ComponentActivity() {
                             shape = RoundedCornerShape(14.dp)
                         ) {
                             Text(
-                                text = "Open PureShield",
+                                text = "Open BeSafe",
                                 color = Color(0xFFCBD5E1),
                                 fontSize = 15.sp
                             )

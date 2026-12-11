@@ -12,7 +12,7 @@ class ShieldDeviceAdminReceiver : DeviceAdminReceiver() {
     }
 
     override fun onDisableRequested(context: Context, intent: Intent): CharSequence {
-        return "PureShield uninstall protection is active. Unlock inside the PureShield app to disable."
+        return "BeSafe uninstall protection is active. Unlock inside the BeSafe app to disable."
     }
 
     companion object {

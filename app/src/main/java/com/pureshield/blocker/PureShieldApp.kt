@@ -25,7 +25,7 @@ class PureShieldApp : Application() {
                 getString(R.string.vpn_notification_channel_name),
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Persistent status notification for PureShield Ad & Adult Blocker"
+                description = "Persistent status notification for BeSafe Ad & Adult Blocker"
                 setShowBadge(false)
             }
             val manager = getSystemService(NotificationManager::class.java)

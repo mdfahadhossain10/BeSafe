@@ -125,7 +125,7 @@ class MainActivity : ComponentActivity() {
                         TopAppBar(
                             title = {
                                 Text(
-                                    text = "PureShield",
+                                    text = "BeSafe",
                                     fontWeight = FontWeight.Bold,
                                     color = TextPrimary
                                 )
@@ -285,7 +285,7 @@ class MainActivity : ComponentActivity() {
                     pendingProtectedAction?.let { action ->
                         PinPromptDialog(
                             title = "Security PIN Required",
-                            subtitle = "Enter your PureShield PIN to modify protection settings.",
+                            subtitle = "Enter your BeSafe PIN to modify protection settings.",
                             confirmLabel = "Unlock",
                             isSetup = false,
                             onDismiss = { pendingProtectedAction = null },

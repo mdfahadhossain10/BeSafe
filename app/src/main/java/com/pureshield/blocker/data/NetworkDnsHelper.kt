@@ -80,7 +80,7 @@ object NetworkDnsHelper {
     fun copyRecommendedPrivateDns(context: Context) {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
         clipboard?.setPrimaryClip(
-            ClipData.newPlainText("PureShield Private DNS", RECOMMENDED_PRIVATE_DNS_HOST)
+            ClipData.newPlainText("BeSafe Private DNS", RECOMMENDED_PRIVATE_DNS_HOST)
         )
     }
 

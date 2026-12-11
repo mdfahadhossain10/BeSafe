@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "PureShield"
+rootProject.name = "BeSafe"
 include(":app")

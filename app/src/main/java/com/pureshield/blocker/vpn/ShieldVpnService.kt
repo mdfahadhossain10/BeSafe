@@ -73,7 +73,7 @@ class ShieldVpnService : VpnService() {
         }
 
         val builder = Builder()
-            .setSession("PureShield Filter")
+            .setSession("BeSafe Filter")
             .setMtu(1500)
             // IPv4 virtual interface & local DNS sink
             .addAddress("10.111.222.1", 32)

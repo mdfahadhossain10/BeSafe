@@ -307,7 +307,7 @@ class BlocklistEngine(private val context: Context) {
             connectTimeout = 15_000
             readTimeout = 25_000
             requestMethod = "GET"
-            setRequestProperty("User-Agent", "PureShield-Android/1.0")
+            setRequestProperty("User-Agent", "BeSafe-Android/1.2")
         }
         var count = 0
         try {

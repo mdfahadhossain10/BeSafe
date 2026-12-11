@@ -1,10 +1,10 @@
 <resources>
-    <string name="app_name">PureShield</string>
-    <string name="accessibility_service_label">PureShield Content &amp; Anti-Tamper Guard</string>
+    <string name="app_name">BeSafe</string>
+    <string name="accessibility_service_label">BeSafe Content &amp; Anti-Tamper Guard</string>
     <string name="accessibility_service_description">Scans browser address bars and search inputs to block sexual/adult searches and prevents unauthorized disabling of protection.</string>
-    <string name="device_admin_label">PureShield Uninstall Protection</string>
-    <string name="device_admin_description">Prevents unauthorized uninstallation of PureShield protection from this phone.</string>
-    <string name="vpn_notification_channel_name">PureShield Protection</string>
-    <string name="vpn_notification_title">PureShield Active</string>
+    <string name="device_admin_label">BeSafe Uninstall Protection</string>
+    <string name="device_admin_description">Prevents unauthorized uninstallation of BeSafe protection from this phone.</string>
+    <string name="vpn_notification_channel_name">BeSafe Protection</string>
+    <string name="vpn_notification_title">BeSafe Active</string>
     <string name="vpn_notification_text">Blocking all ads and sexual content system-wide</string>
 </resources>

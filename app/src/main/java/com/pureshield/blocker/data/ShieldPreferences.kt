@@ -37,7 +37,7 @@ enum class UpstreamDnsMode(
     CLOUDFLARE_STANDARD(
         id = "cloudflare_standard",
         displayName = "Standard DNS (Local Lists Only)",
-        description = "Fast 1.1.1.1 using only on-device PureShield blocklists",
+        description = "Fast 1.1.1.1 using only on-device BeSafe blocklists",
         primaryIp = "1.1.1.1",
         secondaryIp = "1.0.0.1"
     );
