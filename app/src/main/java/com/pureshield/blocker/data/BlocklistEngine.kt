@@ -362,12 +362,12 @@ class BlocklistEngine(private val context: Context) {
             val adsCount = downloadAndFilterHosts(
                 urlStr = "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts",
                 outputFile = adsTarget,
-                maxDomains = 120_000
+                maxDomains = 45_000
             )
             val adultCount = downloadAndFilterHosts(
                 urlStr = "https://raw.githubusercontent.com/StevenBlack/hosts/master/extensions/porn/hosts",
                 outputFile = adultTarget,
-                maxDomains = 120_000
+                maxDomains = 45_000
             )
 
             Pair(adsCount, adultCount)
