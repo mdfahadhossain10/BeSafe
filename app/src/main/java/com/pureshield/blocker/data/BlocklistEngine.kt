@@ -133,6 +133,51 @@ class BlocklistEngine(private val context: Context) {
         return BlockReason.NONE
     }
 
+    fun evaluateBrowserText(
+        rawText: String,
+        isUrlField: Boolean,
+        adEnabled: Boolean,
+        adultEnabled: Boolean
+    ): BlockReason {
+        val text = rawText.trim().lowercase(Locale.US)
+        if (text.length < 3) return BlockReason.NONE
+
+        // Check URL / domain tokens in address bar even when VPN is OFF
+        if (isUrlField || (!text.contains(' ') && text.contains('.'))) {
+            val cleanedUrl = text
+                .removePrefix("https://")
+                .removePrefix("http://")
+                .substringBefore('/')
+                .substringBefore('?')
+                .substringBefore('#')
+                .substringBefore(':')
+            if (cleanedUrl.contains('.')) {
+                val normalized = normalizeDomain(cleanedUrl)
+                if (matchesDomainSet(normalized, customBlocked)) return BlockReason.CUSTOM
+                if (!matchesDomainSet(normalized, customAllowed)) {
+                    if (adultEnabled) {
+                        if (matchesDomainSet(normalized, adultDomains)) return BlockReason.ADULT
+                        val tld = normalized.substringAfterLast('.', "")
+                        if (tld in adultTlds) return BlockReason.ADULT
+                        if (!matchesDomainSet(normalized, safeDomainsWhitelist) &&
+                            matchesAdultKeywordInDomain(normalized)
+                        ) {
+                            return BlockReason.ADULT
+                        }
+                    }
+                    if (adEnabled && matchesDomainSet(normalized, adDomains)) {
+                        return BlockReason.AD
+                    }
+                }
+            }
+        }
+
+        if (adultEnabled && containsAdultContentText(text)) {
+            return BlockReason.ADULT
+        }
+        return BlockReason.NONE
+    }
+
     fun containsAdultContentText(rawText: String): Boolean {
         val text = rawText.trim().lowercase(Locale.US)
         if (text.length < 3) return false

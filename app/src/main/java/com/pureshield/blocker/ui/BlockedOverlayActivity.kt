@@ -33,20 +33,26 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import com.pureshield.blocker.MainActivity
+import com.pureshield.blocker.ui.theme.BgDark
 import com.pureshield.blocker.ui.theme.PureShieldTheme
 
 class BlockedOverlayActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
         val isTamper = intent.getBooleanExtra(EXTRA_IS_TAMPER, false)
 
         setContent {
             PureShieldTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = Color(0xFF090D16)
+                    color = BgDark
                 ) {
                     Column(
                         modifier = Modifier

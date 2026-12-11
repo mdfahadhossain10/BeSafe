@@ -9,6 +9,7 @@ import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -16,7 +17,7 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.FormatListBulleted
+import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Shield
@@ -28,6 +29,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -37,6 +39,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
+import com.pureshield.blocker.data.NetworkDnsHelper
 import com.pureshield.blocker.guard.ShieldDeviceAdminReceiver
 import com.pureshield.blocker.ui.ActivityLogScreen
 import com.pureshield.blocker.ui.BlocklistsScreen
@@ -47,6 +51,7 @@ import com.pureshield.blocker.ui.ShieldViewModel
 import com.pureshield.blocker.ui.theme.BgDark
 import com.pureshield.blocker.ui.theme.PureShieldTheme
 import com.pureshield.blocker.ui.theme.SurfaceDark
+import com.pureshield.blocker.ui.theme.TextPrimary
 import com.pureshield.blocker.vpn.ShieldVpnService
 
 class MainActivity : ComponentActivity() {
@@ -77,12 +82,21 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
+
         setContent {
             PureShieldTheme {
                 val state by viewModel.uiState.collectAsState()
                 val guardStatus by viewModel.guardStatus.collectAsState()
                 val isSyncing by viewModel.isSyncing.collectAsState()
                 val syncMessage by viewModel.syncMessage.collectAsState()
+
+                LaunchedEffect(state.isVpnActive) {
+                    viewModel.refreshSystemGuardStatus()
+                }
 
                 var selectedTab by remember { mutableIntStateOf(0) }
                 var pendingProtectedAction by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -96,6 +110,15 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                val openPrivateDnsSetup: () -> Unit = {
+                    Toast.makeText(
+                        this@MainActivity,
+                        "Copied '${NetworkDnsHelper.RECOMMENDED_PRIVATE_DNS_HOST}' — paste under Private DNS",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    viewModel.copyAndOpenPrivateDnsSettings()
+                }
+
                 Scaffold(
                     containerColor = BgDark,
                     topBar = {
@@ -103,11 +126,13 @@ class MainActivity : ComponentActivity() {
                             title = {
                                 Text(
                                     text = "PureShield",
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    color = TextPrimary
                                 )
                             },
                             colors = TopAppBarDefaults.topAppBarColors(
-                                containerColor = SurfaceDark
+                                containerColor = SurfaceDark,
+                                titleContentColor = TextPrimary
                             )
                         )
                     },
@@ -128,7 +153,12 @@ class MainActivity : ComponentActivity() {
                             NavigationBarItem(
                                 selected = selectedTab == 2,
                                 onClick = { selectedTab = 2 },
-                                icon = { Icon(Icons.Rounded.FormatListBulleted, contentDescription = null) },
+                                icon = {
+                                    Icon(
+                                        Icons.AutoMirrored.Rounded.FormatListBulleted,
+                                        contentDescription = null
+                                    )
+                                },
                                 label = { Text("Lists") }
                             )
                             NavigationBarItem(
@@ -152,6 +182,7 @@ class MainActivity : ComponentActivity() {
                                         startProtectionFlow()
                                     }
                                 },
+                                onSetupPrivateDns = openPrivateDnsSetup,
                                 onToggleAdBlock = { enabled ->
                                     if (!enabled) {
                                         runWithPinCheck { viewModel.setAdBlocking(false) }
@@ -245,7 +276,8 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onOpenAlwaysOnVpnSettings = {
                                     startActivity(Intent(Settings.ACTION_VPN_SETTINGS))
-                                }
+                                },
+                                onSetupPrivateDns = openPrivateDnsSetup
                             )
                         }
                     }

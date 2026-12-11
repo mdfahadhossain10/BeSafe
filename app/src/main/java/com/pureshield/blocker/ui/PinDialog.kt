@@ -21,6 +21,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pureshield.blocker.ui.theme.DangerRed
+import com.pureshield.blocker.ui.theme.SurfaceDark
+import com.pureshield.blocker.ui.theme.TextPrimary
+import com.pureshield.blocker.ui.theme.TextSecondary
 
 @Composable
 fun PinPromptDialog(
@@ -37,6 +41,9 @@ fun PinPromptDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = SurfaceDark,
+        titleContentColor = TextPrimary,
+        textContentColor = TextSecondary,
         title = { Text(text = title) },
         text = {
             Column {
@@ -81,7 +88,7 @@ fun PinPromptDialog(
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = errorMsg!!,
-                        color = Color(0xFFEF4444),
+                        color = DangerRed,
                         fontSize = 13.sp
                     )
                 }

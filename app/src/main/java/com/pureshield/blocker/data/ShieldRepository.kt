@@ -209,16 +209,29 @@ class ShieldRepository(context: Context) {
         }
     }
 
-    fun recordAccessibilityAdultBlock(snippet: String) {
-        val newAdult = prefs.adultBlockedCount + 1L
-        prefs.adultBlockedCount = newAdult
+    fun recordAccessibilityBlock(snippet: String, reason: BlockReason) {
+        var newAds = prefs.adsBlockedCount
+        var newAdult = prefs.adultBlockedCount
+        if (reason == BlockReason.AD || reason == BlockReason.CUSTOM) {
+            newAds += 1L
+            prefs.adsBlockedCount = newAds
+        } else {
+            newAdult += 1L
+            prefs.adultBlockedCount = newAdult
+        }
+
+        val prefix = if (reason == BlockReason.AD || reason == BlockReason.CUSTOM) {
+            "Browser Ad Guard: "
+        } else {
+            "Browser Guard: "
+        }
         val snapshot: List<QueryLogEntry>
         synchronized(logLock) {
             logQueue.addFirst(
                 QueryLogEntry(
                     id = nextLogId++,
-                    domain = "Browser Guard: ${snippet.take(40)}",
-                    reason = BlockReason.ADULT,
+                    domain = "$prefix${snippet.take(40)}",
+                    reason = reason,
                     timestampMs = System.currentTimeMillis()
                 )
             )
@@ -228,7 +241,11 @@ class ShieldRepository(context: Context) {
             snapshot = logQueue.toList()
         }
         _uiState.update {
-            it.copy(adultBlockedCount = newAdult, recentLogs = snapshot)
+            it.copy(
+                adsBlockedCount = newAds,
+                adultBlockedCount = newAdult,
+                recentLogs = snapshot
+            )
         }
     }
 

@@ -9,6 +9,8 @@ import android.text.TextUtils
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.pureshield.blocker.PureShieldApp
+import com.pureshield.blocker.data.NetworkDnsHelper
+import com.pureshield.blocker.data.NetworkProtectionInfo
 import com.pureshield.blocker.data.ShieldUiState
 import com.pureshield.blocker.data.UpstreamDnsMode
 import com.pureshield.blocker.guard.ContentGuardAccessibilityService
@@ -21,7 +23,8 @@ import kotlinx.coroutines.launch
 
 data class SystemGuardStatus(
     val accessibilityEnabled: Boolean = false,
-    val deviceAdminEnabled: Boolean = false
+    val deviceAdminEnabled: Boolean = false,
+    val networkInfo: NetworkProtectionInfo = NetworkProtectionInfo()
 )
 
 class ShieldViewModel(application: Application) : AndroidViewModel(application) {
@@ -44,10 +47,18 @@ class ShieldViewModel(application: Application) : AndroidViewModel(application) 
 
     fun refreshSystemGuardStatus() {
         val ctx = getApplication<Application>()
+        val ownVpnRunning = uiState.value.isVpnActive
         _guardStatus.value = SystemGuardStatus(
             accessibilityEnabled = isAccessibilityServiceEnabled(ctx),
-            deviceAdminEnabled = isDeviceAdminActive(ctx)
+            deviceAdminEnabled = isDeviceAdminActive(ctx),
+            networkInfo = NetworkDnsHelper.inspect(ctx, ownVpnRunning)
         )
+    }
+
+    fun copyAndOpenPrivateDnsSettings() {
+        val ctx = getApplication<Application>()
+        NetworkDnsHelper.copyRecommendedPrivateDns(ctx)
+        NetworkDnsHelper.openPrivateDnsSettings(ctx)
     }
 
     fun verifyPin(pin: String): Boolean = repository.verifyPin(pin)

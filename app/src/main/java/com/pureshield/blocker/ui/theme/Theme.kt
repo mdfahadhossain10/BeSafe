@@ -5,9 +5,10 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-val BgDark = Color(0xFF090D16)
-val SurfaceDark = Color(0xFF111827)
-val SurfaceElevated = Color(0xFF1A2333)
+val BgDark = Color(0xFF05070B)
+val SurfaceDark = Color(0xFF0D1119)
+val SurfaceElevated = Color(0xFF151C28)
+val BorderDark = Color(0xFF1F2937)
 val EmeraldPrimary = Color(0xFF10B981)
 val SkyAccent = Color(0xFF38BDF8)
 val DangerRed = Color(0xFFEF4444)
@@ -26,6 +27,7 @@ private val PureShieldDarkColors = darkColorScheme(
     onSurface = TextPrimary,
     surfaceVariant = SurfaceElevated,
     onSurfaceVariant = TextSecondary,
+    outline = BorderDark,
     error = DangerRed,
     onError = Color.White
 )
