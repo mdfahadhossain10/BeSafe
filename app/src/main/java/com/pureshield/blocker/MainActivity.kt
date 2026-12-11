@@ -1,0 +1,317 @@
+package com.pureshield.blocker
+
+import android.Manifest
+import android.app.Activity
+import android.app.admin.DevicePolicyManager
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.VpnService
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.FormatListBulleted
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.core.content.ContextCompat
+import com.pureshield.blocker.guard.ShieldDeviceAdminReceiver
+import com.pureshield.blocker.ui.ActivityLogScreen
+import com.pureshield.blocker.ui.BlocklistsScreen
+import com.pureshield.blocker.ui.HomeDashboardScreen
+import com.pureshield.blocker.ui.PinPromptDialog
+import com.pureshield.blocker.ui.SettingsSecurityScreen
+import com.pureshield.blocker.ui.ShieldViewModel
+import com.pureshield.blocker.ui.theme.BgDark
+import com.pureshield.blocker.ui.theme.PureShieldTheme
+import com.pureshield.blocker.ui.theme.SurfaceDark
+import com.pureshield.blocker.vpn.ShieldVpnService
+
+class MainActivity : ComponentActivity() {
+
+    private val viewModel: ShieldViewModel by viewModels()
+
+    private val vpnPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            ShieldVpnService.start(this)
+        }
+    }
+
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { _ ->
+        requestVpnStart()
+    }
+
+    private val deviceAdminLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { _ ->
+        viewModel.refreshSystemGuardStatus()
+    }
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        setContent {
+            PureShieldTheme {
+                val state by viewModel.uiState.collectAsState()
+                val guardStatus by viewModel.guardStatus.collectAsState()
+                val isSyncing by viewModel.isSyncing.collectAsState()
+                val syncMessage by viewModel.syncMessage.collectAsState()
+
+                var selectedTab by remember { mutableIntStateOf(0) }
+                var pendingProtectedAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+                var showSetupPinDialog by remember { mutableStateOf(false) }
+
+                fun runWithPinCheck(action: () -> Unit) {
+                    if (state.hasPinLock) {
+                        pendingProtectedAction = action
+                    } else {
+                        action()
+                    }
+                }
+
+                Scaffold(
+                    containerColor = BgDark,
+                    topBar = {
+                        TopAppBar(
+                            title = {
+                                Text(
+                                    text = "PureShield",
+                                    fontWeight = FontWeight.Bold
+                                )
+                            },
+                            colors = TopAppBarDefaults.topAppBarColors(
+                                containerColor = SurfaceDark
+                            )
+                        )
+                    },
+                    bottomBar = {
+                        NavigationBar(containerColor = SurfaceDark) {
+                            NavigationBarItem(
+                                selected = selectedTab == 0,
+                                onClick = { selectedTab = 0 },
+                                icon = { Icon(Icons.Rounded.Shield, contentDescription = null) },
+                                label = { Text("Shield") }
+                            )
+                            NavigationBarItem(
+                                selected = selectedTab == 1,
+                                onClick = { selectedTab = 1 },
+                                icon = { Icon(Icons.Rounded.History, contentDescription = null) },
+                                label = { Text("Activity") }
+                            )
+                            NavigationBarItem(
+                                selected = selectedTab == 2,
+                                onClick = { selectedTab = 2 },
+                                icon = { Icon(Icons.Rounded.FormatListBulleted, contentDescription = null) },
+                                label = { Text("Lists") }
+                            )
+                            NavigationBarItem(
+                                selected = selectedTab == 3,
+                                onClick = { selectedTab = 3 },
+                                icon = { Icon(Icons.Rounded.Lock, contentDescription = null) },
+                                label = { Text("Lock & DNS") }
+                            )
+                        }
+                    }
+                ) { innerPadding ->
+                    Box(modifier = Modifier.padding(innerPadding)) {
+                        when (selectedTab) {
+                            0 -> HomeDashboardScreen(
+                                state = state,
+                                guardStatus = guardStatus,
+                                onToggleVpn = {
+                                    if (state.isVpnActive) {
+                                        runWithPinCheck { ShieldVpnService.stop(this@MainActivity) }
+                                    } else {
+                                        startProtectionFlow()
+                                    }
+                                },
+                                onToggleAdBlock = { enabled ->
+                                    if (!enabled) {
+                                        runWithPinCheck { viewModel.setAdBlocking(false) }
+                                    } else {
+                                        viewModel.setAdBlocking(true)
+                                    }
+                                },
+                                onToggleAdultBlock = { enabled ->
+                                    if (!enabled) {
+                                        runWithPinCheck { viewModel.setAdultBlocking(false) }
+                                    } else {
+                                        viewModel.setAdultBlocking(true)
+                                    }
+                                },
+                                onToggleAntiBypass = { enabled ->
+                                    if (!enabled) {
+                                        runWithPinCheck { viewModel.setStrictAntiBypass(false) }
+                                    } else {
+                                        viewModel.setStrictAntiBypass(true)
+                                    }
+                                },
+                                onToggleAccessibilityGuard = { enabled ->
+                                    if (!enabled) {
+                                        runWithPinCheck { viewModel.setAccessibilityGuard(false) }
+                                    } else {
+                                        viewModel.setAccessibilityGuard(true)
+                                    }
+                                },
+                                onOpenAccessibilitySettings = {
+                                    startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                                },
+                                onToggleDeviceAdmin = {
+                                    if (guardStatus.deviceAdminEnabled) {
+                                        runWithPinCheck { viewModel.deactivateDeviceAdmin() }
+                                    } else {
+                                        val intent = Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply {
+                                            putExtra(
+                                                DevicePolicyManager.EXTRA_DEVICE_ADMIN,
+                                                ShieldDeviceAdminReceiver.componentName(this@MainActivity)
+                                            )
+                                            putExtra(
+                                                DevicePolicyManager.EXTRA_ADD_EXPLANATION,
+                                                getString(R.string.device_admin_description)
+                                            )
+                                        }
+                                        deviceAdminLauncher.launch(intent)
+                                    }
+                                }
+                            )
+
+                            1 -> ActivityLogScreen(
+                                state = state,
+                                onQuickBlock = { domain -> viewModel.addBlockedDomain(domain) },
+                                onQuickAllow = { domain ->
+                                    runWithPinCheck { viewModel.addAllowedDomain(domain) }
+                                },
+                                onClearStats = {
+                                    runWithPinCheck { viewModel.clearStats() }
+                                }
+                            )
+
+                            2 -> BlocklistsScreen(
+                                state = state,
+                                isSyncing = isSyncing,
+                                syncMessage = syncMessage,
+                                onSyncClick = { viewModel.syncBlocklists() },
+                                onAddBlocked = { domain -> viewModel.addBlockedDomain(domain) },
+                                onRemoveBlocked = { domain ->
+                                    runWithPinCheck { viewModel.removeBlockedDomain(domain) }
+                                },
+                                onAddAllowed = { domain ->
+                                    runWithPinCheck { viewModel.addAllowedDomain(domain) }
+                                },
+                                onRemoveAllowed = { domain -> viewModel.removeAllowedDomain(domain) }
+                            )
+
+                            3 -> SettingsSecurityScreen(
+                                state = state,
+                                onSelectDnsMode = { mode ->
+                                    runWithPinCheck { viewModel.setUpstreamDns(mode) }
+                                },
+                                onSetupOrChangePin = {
+                                    if (state.hasPinLock) {
+                                        pendingProtectedAction = { showSetupPinDialog = true }
+                                    } else {
+                                        showSetupPinDialog = true
+                                    }
+                                },
+                                onRemovePin = {
+                                    runWithPinCheck { viewModel.clearPin() }
+                                },
+                                onOpenAlwaysOnVpnSettings = {
+                                    startActivity(Intent(Settings.ACTION_VPN_SETTINGS))
+                                }
+                            )
+                        }
+                    }
+
+                    pendingProtectedAction?.let { action ->
+                        PinPromptDialog(
+                            title = "Security PIN Required",
+                            subtitle = "Enter your PureShield PIN to modify protection settings.",
+                            confirmLabel = "Unlock",
+                            isSetup = false,
+                            onDismiss = { pendingProtectedAction = null },
+                            onValidate = { enteredPin ->
+                                val ok = viewModel.verifyPin(enteredPin)
+                                if (ok) {
+                                    pendingProtectedAction = null
+                                    action()
+                                }
+                                ok
+                            }
+                        )
+                    }
+
+                    if (showSetupPinDialog) {
+                        PinPromptDialog(
+                            title = if (state.hasPinLock) "Change Security PIN" else "Set Security PIN",
+                            subtitle = "This PIN locks disabling protection, adult filter, and uninstall guard.",
+                            confirmLabel = "Save PIN",
+                            isSetup = true,
+                            onDismiss = { showSetupPinDialog = false },
+                            onValidate = { newPin ->
+                                viewModel.setPin(newPin)
+                                showSetupPinDialog = false
+                                true
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        viewModel.refreshSystemGuardStatus()
+    }
+
+    private fun startProtectionFlow() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val granted = ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!granted) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                return
+            }
+        }
+        requestVpnStart()
+    }
+
+    private fun requestVpnStart() {
+        val prepareIntent = VpnService.prepare(this)
+        if (prepareIntent != null) {
+            vpnPermissionLauncher.launch(prepareIntent)
+        } else {
+            ShieldVpnService.start(this)
+        }
+    }
+}
