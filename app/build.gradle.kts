@@ -9,19 +9,39 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.pureshield.blocker"
+        applicationId = "com.besafe.blocker"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 5
-        versionName = "1.4.0"
+        targetSdk = 34
+        versionCode = 6
+        versionName = "1.5.0"
 
         vectorDrawables {
             useSupportLibrary = true
         }
     }
 
+    signingConfigs {
+        create("release") {
+            val keystoreFile = file("besafe-release.jks")
+            if (keystoreFile.exists()) {
+                storeFile = keystoreFile
+                storePassword = "BeSafe#2026Release"
+                keyAlias = "besafe"
+                keyPassword = "BeSafe#2026Release"
+            }
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
+        }
+    }
+
     buildTypes {
         release {
+            val keystoreFile = file("besafe-release.jks")
+            if (keystoreFile.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+            isDebuggable = false
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
