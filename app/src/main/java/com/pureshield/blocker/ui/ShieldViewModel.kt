@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.pureshield.blocker.BeSafeApp
+import com.pureshield.blocker.data.BlockReason
 import com.pureshield.blocker.data.NetworkDnsHelper
 import com.pureshield.blocker.data.NetworkProtectionInfo
 import com.pureshield.blocker.data.ShieldUiState
@@ -66,6 +67,30 @@ class ShieldViewModel(application: Application) : AndroidViewModel(application) 
     fun removeAllowedDomain(domain: String) = repository.removeCustomAllowedDomain(domain)
 
     fun clearStats() = repository.clearLogsAndStats()
+
+    fun evaluateWebUrl(url: String): BlockReason {
+        val prefs = repository.prefs
+        return repository.blocklistEngine.evaluateWebRequestUrl(
+            rawUrl = url,
+            adEnabled = prefs.adBlockingEnabled,
+            adultEnabled = prefs.adultBlockingEnabled,
+            strictBypassEnabled = prefs.strictAntiBypassEnabled
+        )
+    }
+
+    fun evaluateBrowserInput(text: String, isUrl: Boolean): BlockReason {
+        val prefs = repository.prefs
+        return repository.blocklistEngine.evaluateBrowserText(
+            rawText = text,
+            isUrlField = isUrl,
+            adEnabled = prefs.adBlockingEnabled,
+            adultEnabled = prefs.adultBlockingEnabled
+        )
+    }
+
+    fun recordWebBlock(snippet: String, reason: BlockReason) {
+        repository.recordWebBlock(snippet, reason)
+    }
 
     fun syncBlocklists() {
         if (_isSyncing.value) return

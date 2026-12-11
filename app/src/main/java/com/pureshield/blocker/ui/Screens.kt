@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Refresh
@@ -91,6 +92,7 @@ fun HomeDashboardScreen(
     onToggleVpn: () -> Unit,
     onSetupPrivateDns: () -> Unit,
     onOpenAlwaysOnVpn: () -> Unit,
+    onOpenSafeWatch: () -> Unit,
     onToggleAdBlock: (Boolean) -> Unit,
     onToggleAdultBlock: (Boolean) -> Unit,
     onToggleAntiBypass: (Boolean) -> Unit
@@ -200,6 +202,30 @@ fun HomeDashboardScreen(
                             text = if (state.isVpnActive) "Stop Local VPN Layer" else "Enable Local VPN Filter",
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    OutlinedButton(
+                        onClick = onOpenSafeWatch,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(46.dp),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.PlayCircle,
+                            contentDescription = null,
+                            tint = colors.error,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Watch YouTube Ad-Free",
+                            color = colors.onSurface,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp
                         )
                     }
                 }

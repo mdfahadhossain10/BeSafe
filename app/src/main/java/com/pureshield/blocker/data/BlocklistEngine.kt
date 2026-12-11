@@ -178,6 +178,60 @@ class BlocklistEngine(private val context: Context) {
         return BlockReason.NONE
     }
 
+    fun evaluateWebRequestUrl(
+        rawUrl: String,
+        adEnabled: Boolean,
+        adultEnabled: Boolean,
+        strictBypassEnabled: Boolean
+    ): BlockReason {
+        val url = rawUrl.trim().lowercase(Locale.US)
+        if (url.isEmpty()) return BlockReason.NONE
+
+        val host = url
+            .removePrefix("https://")
+            .removePrefix("http://")
+            .substringBefore('/')
+            .substringBefore('?')
+            .substringBefore('#')
+            .substringBefore(':')
+
+        val domainDecision = evaluateDomain(
+            rawDomain = host,
+            adEnabled = adEnabled,
+            adultEnabled = adultEnabled,
+            strictBypassEnabled = strictBypassEnabled
+        )
+        if (domainDecision != BlockReason.NONE) return domainDecision
+
+        if (adultEnabled) {
+            val pathAndQuery = url.substringAfter(host, "")
+            if (pathAndQuery.isNotEmpty() && containsAdultContentText(pathAndQuery.replace('/', ' ').replace('&', ' '))) {
+                return BlockReason.ADULT
+            }
+        }
+
+        if (adEnabled) {
+            // YouTube & web video/banner ad URL endpoints (never blocks actual video playback)
+            val isYouTubeAdUrl =
+                url.contains("/api/stats/ads") ||
+                    url.contains("/pagead/") ||
+                    url.contains("/ptracking") ||
+                    url.contains("/get_midroll_info") ||
+                    url.contains("/youtubei/v1/player/ad_break") ||
+                    url.contains("/pcs/activeview") ||
+                    url.contains("ad_type=") ||
+                    url.contains("adformat=") ||
+                    url.contains("&oad=") ||
+                    (host.contains("googlevideo.com") && (url.contains("&ctier=l") || url.contains("oad=")))
+
+            if (isYouTubeAdUrl) {
+                return BlockReason.AD
+            }
+        }
+
+        return BlockReason.NONE
+    }
+
     fun containsAdultContentText(rawText: String): Boolean {
         val text = rawText.trim().lowercase(Locale.US)
         if (text.length < 3) return false

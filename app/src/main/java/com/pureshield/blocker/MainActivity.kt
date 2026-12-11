@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -60,6 +61,7 @@ import com.pureshield.blocker.ui.ActivityLogScreen
 import com.pureshield.blocker.ui.BlocklistsScreen
 import com.pureshield.blocker.ui.HomeDashboardScreen
 import com.pureshield.blocker.ui.PinPromptDialog
+import com.pureshield.blocker.ui.SafeWatchScreen
 import com.pureshield.blocker.ui.SettingsSecurityScreen
 import com.pureshield.blocker.ui.ShieldViewModel
 import com.pureshield.blocker.ui.theme.PureShieldTheme
@@ -83,9 +85,12 @@ class MainActivity : ComponentActivity() {
         requestVpnStart()
     }
 
+    private val sharedWatchUrl = mutableStateOf<String?>(null)
+
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        extractSharedUrl(intent)
 
         setContent {
             val state by viewModel.uiState.collectAsState()
@@ -110,9 +115,16 @@ class MainActivity : ComponentActivity() {
                     viewModel.refreshSystemGuardStatus()
                 }
 
-                var selectedTab by remember { mutableIntStateOf(0) }
+                var selectedTab by remember { mutableIntStateOf(if (sharedWatchUrl.value != null) 1 else 0) }
                 var pendingProtectedAction by remember { mutableStateOf<(() -> Unit)?>(null) }
                 var showSetupPinDialog by remember { mutableStateOf(false) }
+
+                val pendingExternalUrl = sharedWatchUrl.value
+                LaunchedEffect(pendingExternalUrl) {
+                    if (!pendingExternalUrl.isNullOrBlank()) {
+                        selectedTab = 1
+                    }
+                }
 
                 fun runWithPinCheck(action: () -> Unit) {
                     if (state.hasPinLock) {
@@ -188,12 +200,18 @@ class MainActivity : ComponentActivity() {
                             NavigationBarItem(
                                 selected = selectedTab == 1,
                                 onClick = { selectedTab = 1 },
-                                icon = { Icon(Icons.Rounded.History, contentDescription = null) },
-                                label = { Text("Activity") }
+                                icon = { Icon(Icons.Rounded.PlayCircle, contentDescription = null) },
+                                label = { Text("Watch") }
                             )
                             NavigationBarItem(
                                 selected = selectedTab == 2,
                                 onClick = { selectedTab = 2 },
+                                icon = { Icon(Icons.Rounded.History, contentDescription = null) },
+                                label = { Text("Activity") }
+                            )
+                            NavigationBarItem(
+                                selected = selectedTab == 3,
+                                onClick = { selectedTab = 3 },
                                 icon = {
                                     Icon(
                                         Icons.AutoMirrored.Rounded.FormatListBulleted,
@@ -203,10 +221,10 @@ class MainActivity : ComponentActivity() {
                                 label = { Text("Lists") }
                             )
                             NavigationBarItem(
-                                selected = selectedTab == 3,
-                                onClick = { selectedTab = 3 },
+                                selected = selectedTab == 4,
+                                onClick = { selectedTab = 4 },
                                 icon = { Icon(Icons.Rounded.Lock, contentDescription = null) },
-                                label = { Text("Lock & DNS") }
+                                label = { Text("Lock") }
                             )
                         }
                     }
@@ -226,6 +244,9 @@ class MainActivity : ComponentActivity() {
                                 onSetupPrivateDns = openPrivateDnsSetup,
                                 onOpenAlwaysOnVpn = {
                                     startActivity(Intent(Settings.ACTION_VPN_SETTINGS))
+                                },
+                                onOpenSafeWatch = {
+                                    selectedTab = 1
                                 },
                                 onToggleAdBlock = { enabled ->
                                     if (!enabled) {
@@ -250,7 +271,15 @@ class MainActivity : ComponentActivity() {
                                 }
                             )
 
-                            1 -> ActivityLogScreen(
+                            1 -> SafeWatchScreen(
+                                externalUrl = sharedWatchUrl.value,
+                                onConsumeExternalUrl = { sharedWatchUrl.value = null },
+                                onEvaluateWebUrl = { url -> viewModel.evaluateWebUrl(url) },
+                                onEvaluateInput = { text, isUrl -> viewModel.evaluateBrowserInput(text, isUrl) },
+                                onRecordBlock = { snippet, reason -> viewModel.recordWebBlock(snippet, reason) }
+                            )
+
+                            2 -> ActivityLogScreen(
                                 state = state,
                                 onQuickBlock = { domain -> viewModel.addBlockedDomain(domain) },
                                 onQuickAllow = { domain ->
@@ -261,7 +290,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             )
 
-                            2 -> BlocklistsScreen(
+                            3 -> BlocklistsScreen(
                                 state = state,
                                 isSyncing = isSyncing,
                                 syncMessage = syncMessage,
@@ -276,7 +305,7 @@ class MainActivity : ComponentActivity() {
                                 onRemoveAllowed = { domain -> viewModel.removeAllowedDomain(domain) }
                             )
 
-                            3 -> SettingsSecurityScreen(
+                            4 -> SettingsSecurityScreen(
                                 state = state,
                                 onSelectDnsMode = { mode ->
                                     runWithPinCheck { viewModel.setUpstreamDns(mode) }
@@ -336,6 +365,21 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        extractSharedUrl(intent)
+    }
+
+    private fun extractSharedUrl(intent: Intent?) {
+        if (intent?.action == Intent.ACTION_SEND && intent.type == "text/plain") {
+            val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return
+            val urlRegex = Regex("https?://\\S+")
+            val extracted = urlRegex.find(sharedText)?.value ?: return
+            sharedWatchUrl.value = extracted
         }
     }
 

@@ -216,21 +216,23 @@ class ShieldRepository(context: Context) {
         }
     }
 
-    fun recordAccessibilityBlock(snippet: String, reason: BlockReason) {
+    fun recordWebBlock(snippet: String, reason: BlockReason) {
         var newAds = prefs.adsBlockedCount
         var newAdult = prefs.adultBlockedCount
-        if (reason == BlockReason.AD || reason == BlockReason.CUSTOM) {
+        if (reason == BlockReason.AD || reason == BlockReason.CUSTOM || reason == BlockReason.BYPASS) {
             newAds += 1L
             prefs.adsBlockedCount = newAds
-        } else {
+        } else if (reason == BlockReason.ADULT || reason == BlockReason.UPSTREAM_FAMILY) {
             newAdult += 1L
             prefs.adultBlockedCount = newAdult
+        } else {
+            return
         }
 
-        val prefix = if (reason == BlockReason.AD || reason == BlockReason.CUSTOM) {
-            "Browser Ad Guard: "
+        val prefix = if (reason == BlockReason.ADULT || reason == BlockReason.UPSTREAM_FAMILY) {
+            "Safe Watch Blocked: "
         } else {
-            "Browser Guard: "
+            "Ad Blocked: "
         }
         val snapshot: List<QueryLogEntry>
         synchronized(logLock) {
