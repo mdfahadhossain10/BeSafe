@@ -72,6 +72,14 @@ class ShieldRepository(context: Context) {
         scope.launch {
             val stats = blocklistEngine.reload(prefs)
             _uiState.update { it.copy(blocklistStats = stats) }
+
+            // Auto-sync extended community Ad & Adult hosts lists if never synced or >3 days old
+            val threeDaysMs = 3L * 24L * 60L * 60L * 1000L
+            if (prefs.lastSyncTimestamp == 0L ||
+                System.currentTimeMillis() - prefs.lastSyncTimestamp > threeDaysMs
+            ) {
+                syncOnlineBlocklists()
+            }
         }
     }
 

@@ -130,7 +130,7 @@ class BlocklistEngine(private val context: Context) {
             }
         }
 
-        if (adEnabled && matchesDomainSet(domain, adDomains)) {
+        if (adEnabled && (matchesDomainSet(domain, adDomains) || matchesAdPrefix(domain))) {
             return BlockReason.AD
         }
 
@@ -139,6 +139,16 @@ class BlocklistEngine(private val context: Context) {
         }
 
         return BlockReason.NONE
+    }
+
+    private fun matchesAdPrefix(domain: String): Boolean {
+        return domain.startsWith("adservice.google.") ||
+            domain.startsWith("ads.") ||
+            domain.startsWith("adserver.") ||
+            domain.startsWith("adservice.") ||
+            domain.startsWith("adtrack.") ||
+            domain.startsWith("adclick.") ||
+            domain.startsWith("popads.")
     }
 
     fun evaluateBrowserText(

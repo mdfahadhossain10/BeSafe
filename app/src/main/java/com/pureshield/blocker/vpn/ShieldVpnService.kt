@@ -29,6 +29,9 @@ class ShieldVpnService : VpnService() {
     @Volatile
     private var isRunning = false
 
+    @Volatile
+    private var preferDohUntilMs = 0L
+
     private var vpnInterface: ParcelFileDescriptor? = null
     private var readerThread: Thread? = null
     private var workerPool: ExecutorService? = null
@@ -78,12 +81,18 @@ class ShieldVpnService : VpnService() {
         val builder = Builder()
             .setSession("BeSafe Filter")
             .setMtu(1500)
-            // Route ONLY virtual local DNS servers through TUN so all HTTPS/video traffic stays direct
+            // Route local virtual DNS servers through TUN
             .addAddress("10.111.222.1", 32)
             .addDnsServer("10.111.222.2")
             .addDnsServer("10.111.222.3")
             .addRoute("10.111.222.2", 32)
             .addRoute("10.111.222.3", 32)
+            // Intercept Chrome/app hardcoded DNS & DoH bootstrap IPs; TCP 443/853 receives instant RST
+            .addRoute("8.8.8.8", 32)
+            .addRoute("8.8.4.4", 32)
+            .addRoute("1.1.1.1", 32)
+            .addRoute("1.0.0.1", 32)
+            .addRoute("9.9.9.9", 32)
             // IPv6 local DNS sink so dual-stack networks also route DNS through BeSafe
             .addAddress("fd00:111:222::1", 128)
             .addDnsServer("fd00:111:222::2")
@@ -109,7 +118,7 @@ class ShieldVpnService : VpnService() {
         repository.setVpnShouldRun(true)
         repository.setVpnActive(true)
 
-        workerPool = Executors.newFixedThreadPool(10)
+        workerPool = Executors.newFixedThreadPool(12)
         readerThread = Thread({ runTunnelLoop(pfd) }, "BeSafe-TUN-Reader").apply {
             start()
         }
@@ -143,6 +152,16 @@ class ShieldVpnService : VpnService() {
                 if (bytesRead <= 0) {
                     if (bytesRead < 0) break
                     continue
+                }
+
+                // Send instant TCP RST for DoH (443) / DoT (853) to hardcoded DNS IPs (8.8.8.8 / 1.1.1.1)
+                // so Chrome fails fast in <1ms and immediately uses BeSafe's filtered DNS.
+                if (repository.prefs.strictAntiBypassEnabled) {
+                    val rstPacket = PacketUtils.buildTcpRstForBlockedDns(buffer, bytesRead)
+                    if (rstPacket != null) {
+                        writePacketToTun(output, rstPacket)
+                        continue
+                    }
                 }
 
                 val udpInfo = PacketUtils.parseUdpPacket(buffer, bytesRead) ?: continue
@@ -190,13 +209,31 @@ class ShieldVpnService : VpnService() {
         }
 
         val upstreamMode = prefs.upstreamDnsMode
-        // Try primary & secondary UDP DNS, then fallback to HTTPS DoH (in case ISP blocks UDP port 53),
-        // then Cloudflare standard UDP fallback so normal websites never break.
-        val upstreamResp = forwardToUpstream(dnsQueryBytes, upstreamMode.primaryIp)
-            ?: forwardToUpstream(dnsQueryBytes, upstreamMode.secondaryIp)
-            ?: forwardViaDoh(dnsQueryBytes, upstreamMode)
-            ?: forwardToUpstream(dnsQueryBytes, "1.1.1.1")
-            ?: forwardToUpstream(dnsQueryBytes, "8.8.8.8")
+        val now = System.currentTimeMillis()
+        var upstreamResp: ByteArray? = null
+
+        if (now < preferDohUntilMs) {
+            upstreamResp = forwardViaDoh(dnsQueryBytes, upstreamMode)
+                ?: forwardViaDoh(dnsQueryBytes, UpstreamDnsMode.CLOUDFLARE_FAMILY)
+        }
+
+        if (upstreamResp == null) {
+            upstreamResp = forwardToUpstream(dnsQueryBytes, upstreamMode.primaryIp)
+                ?: forwardToUpstream(dnsQueryBytes, upstreamMode.secondaryIp)
+            if (upstreamResp == null) {
+                upstreamResp = forwardViaDoh(dnsQueryBytes, upstreamMode)
+                    ?: forwardViaDoh(dnsQueryBytes, UpstreamDnsMode.CLOUDFLARE_FAMILY)
+                if (upstreamResp != null) {
+                    // Cache DoH preference for 2 minutes if ISP blocks UDP port 53
+                    preferDohUntilMs = now + 120_000L
+                }
+            }
+        }
+
+        if (upstreamResp == null) {
+            upstreamResp = forwardToUpstream(dnsQueryBytes, "1.1.1.3")
+                ?: forwardToUpstream(dnsQueryBytes, "1.1.1.1")
+        }
 
         if (upstreamResp != null) {
             val sinkholed = prefs.adultBlockingEnabled &&
@@ -218,7 +255,7 @@ class ShieldVpnService : VpnService() {
         return try {
             socket = DatagramSocket()
             protect(socket)
-            socket.soTimeout = 2500
+            socket.soTimeout = 1800
 
             val address = InetAddress.getByName(upstreamIp)
             val requestPacket = DatagramPacket(queryBytes, queryBytes.size, address, 53)
@@ -237,7 +274,6 @@ class ShieldVpnService : VpnService() {
     }
 
     private fun forwardViaDoh(queryBytes: ByteArray, mode: UpstreamDnsMode): ByteArray? {
-        // Use direct DoH IP URLs to avoid circular DNS resolution
         val dohUrl = when (mode) {
             UpstreamDnsMode.ADGUARD_FAMILY -> "https://family.adguard-dns.com/dns-query"
             UpstreamDnsMode.CLOUDFLARE_FAMILY -> "https://1.1.1.3/dns-query"
@@ -248,8 +284,8 @@ class ShieldVpnService : VpnService() {
         return try {
             conn = (URL(dohUrl).openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
-                connectTimeout = 3000
-                readTimeout = 3000
+                connectTimeout = 2500
+                readTimeout = 2500
                 doOutput = true
                 setRequestProperty("Content-Type", "application/dns-message")
                 setRequestProperty("Accept", "application/dns-message")

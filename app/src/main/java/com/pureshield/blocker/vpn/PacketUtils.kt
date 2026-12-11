@@ -47,6 +47,90 @@ object PacketUtils {
         }
     }
 
+    /**
+     * Builds an immediate TCP RST/ACK packet for blocked DoH (443) / DoT (853) connections
+     * to hardcoded DNS IPs (e.g. 8.8.8.8, 1.1.1.1) so Chrome fails fast and falls back
+     * to BeSafe's filtered VPN DNS instead of hanging or bypassing.
+     */
+    fun buildTcpRstForBlockedDns(packet: ByteArray, totalLength: Int): ByteArray? {
+        if (totalLength < 40) return null
+        val version = (packet[0].toInt() ushr 4) and 0x0F
+        if (version != 4) return null
+
+        val ihl = (packet[0].toInt() and 0x0F) * 4
+        if (ihl < 20 || totalLength < ihl + 20) return null
+        val proto = packet[9].toInt() and 0xFF
+        if (proto != PROTO_TCP) return null
+
+        val dstPort = ((packet[ihl + 2].toInt() and 0xFF) shl 8) or (packet[ihl + 3].toInt() and 0xFF)
+        if (dstPort != 443 && dstPort != 853) return null
+
+        val tcpFlags = packet[ihl + 13].toInt() and 0xFF
+        if ((tcpFlags and 0x04) != 0) return null // Already RST
+
+        val srcIp = packet.copyOfRange(12, 16)
+        val dstIp = packet.copyOfRange(16, 20)
+        val srcPort = ((packet[ihl].toInt() and 0xFF) shl 8) or (packet[ihl + 1].toInt() and 0xFF)
+
+        val inSeq = readUInt32(packet, ihl + 4)
+        val inAck = readUInt32(packet, ihl + 8)
+        val isSyn = (tcpFlags and 0x02) != 0
+
+        val outSeq = if (isSyn) 0L else inAck
+        val outAck = if (isSyn) (inSeq + 1L) and 0xFFFFFFFFL else 0L
+        val outFlags = if (isSyn) 0x14 else 0x04 // RST+ACK for SYN, else RST
+
+        val totalLen = 40
+        val out = ByteArray(totalLen)
+        out[0] = 0x45.toByte()
+        out[2] = 0x00
+        out[3] = 40.toByte()
+        out[6] = 0x40.toByte()
+        out[8] = 64.toByte()
+        out[9] = PROTO_TCP.toByte()
+        System.arraycopy(dstIp, 0, out, 12, 4)
+        System.arraycopy(srcIp, 0, out, 16, 4)
+
+        val ipChecksum = computeChecksum(out, 0, 20)
+        out[10] = ((ipChecksum ushr 8) and 0xFF).toByte()
+        out[11] = (ipChecksum and 0xFF).toByte()
+
+        // TCP header at offset 20
+        out[20] = ((dstPort ushr 8) and 0xFF).toByte()
+        out[21] = (dstPort and 0xFF).toByte()
+        out[22] = ((srcPort ushr 8) and 0xFF).toByte()
+        out[23] = (srcPort and 0xFF).toByte()
+        writeUInt32(out, 24, outSeq)
+        writeUInt32(out, 28, outAck)
+        out[32] = 0x50.toByte() // Data offset = 5 (20 bytes)
+        out[33] = outFlags.toByte()
+
+        var sum = sumBytes(dstIp, 0, 4)
+        sum += sumBytes(srcIp, 0, 4)
+        sum += PROTO_TCP
+        sum += 20
+        sum += sumBytes(out, 20, 20)
+        val tcpChecksum = finalizeChecksum(sum)
+        out[36] = ((tcpChecksum ushr 8) and 0xFF).toByte()
+        out[37] = (tcpChecksum and 0xFF).toByte()
+
+        return out
+    }
+
+    private fun readUInt32(data: ByteArray, offset: Int): Long {
+        return ((data[offset].toLong() and 0xFF) shl 24) or
+            ((data[offset + 1].toLong() and 0xFF) shl 16) or
+            ((data[offset + 2].toLong() and 0xFF) shl 8) or
+            (data[offset + 3].toLong() and 0xFF)
+    }
+
+    private fun writeUInt32(data: ByteArray, offset: Int, value: Long) {
+        data[offset] = ((value ushr 24) and 0xFF).toByte()
+        data[offset + 1] = ((value ushr 16) and 0xFF).toByte()
+        data[offset + 2] = ((value ushr 8) and 0xFF).toByte()
+        data[offset + 3] = (value and 0xFF).toByte()
+    }
+
     private fun parseIpv4Udp(packet: ByteArray, totalLength: Int): UdpPacketInfo? {
         val ihl = (packet[0].toInt() and 0x0F) * 4
         if (ihl < 20 || totalLength < ihl + 8) return null

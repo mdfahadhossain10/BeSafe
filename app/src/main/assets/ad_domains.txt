@@ -1,13 +1,26 @@
-# Mobile & Web Ad Networks, Video Ads, Trackers & Telemetry
+# Mobile & Web Ad Networks, Chrome Banner/Popunder Ads, Video Ads & Trackers
 doubleclick.net
 googlesyndication.com
 googleadservices.com
 adservice.google.com
+adservice.google.com.bd
+adservice.google.co.in
+adservice.google.co.uk
+adservice.google.ca
+adservice.google.de
 pagead2.googlesyndication.com
+pagead2.googleadservices.com
 tpc.googlesyndication.com
 ade.googlesyndication.com
 partner.googleadservices.com
 www.googleadservices.com
+www.googletagservices.com
+googletagservices.com
+googletagmanager.com
+www.googletagmanager.com
+fundingchoicesmessages.google.com
+ep1.adtrafficquality.google
+ep2.adtrafficquality.google
 google-analytics.com
 www.google-analytics.com
 ssl.google-analytics.com
@@ -27,6 +40,12 @@ pubads.g.doubleclick.net
 securepubads.g.doubleclick.net
 mediavisor.doubleclick.net
 bid.g.doubleclick.net
+adsafeprotected.com
+static.adsafeprotected.com
+doubleverify.com
+cdn.doubleverify.com
+moatads.com
+z.moatads.com
 
 # Mobile App Ad SDKs (In-App Banner, Interstitial & Rewarded Video Ads)
 applovin.com
@@ -94,6 +113,7 @@ analytics.tiktok.com
 ads-api.tiktok.com
 business-api.tiktok.com
 ads.twitter.com
+ads-twitter.com
 analytics.twitter.com
 scribe.twitter.com
 tr.snapchat.com
@@ -106,7 +126,7 @@ px.ads.linkedin.com
 ads.reddit.com
 events.redditmedia.com
 
-# Programmatic Ad Exchanges & Popups
+# Web / Chrome Banner, Native, Video & Popunder Ad Networks
 taboola.com
 trc.taboola.com
 cdn.taboola.com
@@ -155,20 +175,77 @@ gemini.yahoo.com
 bat.bing.com
 ads.msn.com
 adn.ebay.com
+media.net
+contextual.media.net
 mgid.com
 servicer.mgid.com
 jsc.mgid.com
+adskeeper.com
+adskeeper.co.uk
+hb.adskeeper.com
 revcontent.com
 trends.revcontent.com
+teads.tv
+a.teads.tv
+sovrn.com
+lijit.com
+yieldmo.com
+kargo.com
+gumgum.com
+33across.com
+sonobi.com
+undertone.com
+rhythmone.com
+spotxchange.com
+springserve.com
+innovid.com
+flashtalking.com
+sizmek.com
+zemanta.com
+adroll.com
+buysellads.com
+srv.buysellads.com
+carbonads.com
+srv.carbonads.net
 popads.net
 serve.popads.net
 popcash.net
 propellerads.com
 onclickads.net
+onclickalgo.com
+onclkds.com
 adsterra.com
 highperformanceformat.com
+profitablecpmrate.com
+highcpmgate.com
+effectivegatecpm.com
+topcreativeformat.com
 monetag.com
 hilltopads.net
+adcash.com
+acscdn.com
+alwingulla.com
+pemsrv.com
+adsco.re
+clickadu.com
+admaven.com
+dolohen.com
+pushame.com
+notifpush.com
+pushground.com
+richpush.co
+evadav.com
+rollerads.com
+galaksion.com
+betterbanner.com
+bidvertiser.com
+a-ads.com
+coinzilla.com
+cointraffic.io
+bitmedia.io
+an.yandex.ru
+adfox.ru
+adriver.ru
 adf.ly
 linkvertise.com
 
