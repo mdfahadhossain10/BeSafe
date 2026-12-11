@@ -2,6 +2,7 @@ package com.pureshield.blocker.ui
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -65,10 +66,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pureshield.blocker.R
 import com.pureshield.blocker.data.BlockReason
 import com.pureshield.blocker.data.NetworkDnsHelper
 import com.pureshield.blocker.data.QueryLogEntry
@@ -153,17 +156,19 @@ fun HomeDashboardScreen(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(92.dp)
+                            .size(96.dp)
                             .clip(CircleShape)
-                            .background(statusColor.copy(alpha = 0.16f))
-                            .clickable { onToggleVpn() },
+                            .background(statusColor.copy(alpha = 0.18f))
+                            .clickable { onToggleVpn() }
+                            .padding(6.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = if (isAnyProtectionActive) Icons.Rounded.Shield else Icons.Rounded.PowerSettingsNew,
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_besafe_logo),
                             contentDescription = "Toggle Protection",
-                            tint = statusColor,
-                            modifier = Modifier.size(46.dp)
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(CircleShape)
                         )
                     }
 
