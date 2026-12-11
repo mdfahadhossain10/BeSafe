@@ -70,6 +70,7 @@ class ShieldViewModel(application: Application) : AndroidViewModel(application) 
     fun setStrictAntiBypass(enabled: Boolean) = repository.setStrictAntiBypassEnabled(enabled)
     fun setAccessibilityGuard(enabled: Boolean) = repository.setAccessibilityGuardEnabled(enabled)
     fun setUpstreamDns(mode: UpstreamDnsMode) = repository.setUpstreamDnsMode(mode)
+    fun setDarkTheme(isDark: Boolean) = repository.setDarkTheme(isDark)
 
     fun addBlockedDomain(domain: String): Boolean = repository.addCustomBlockedDomain(domain)
     fun removeBlockedDomain(domain: String) = repository.removeCustomBlockedDomain(domain)

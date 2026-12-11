@@ -33,6 +33,7 @@ data class ShieldUiState(
     val customBlockedDomains: Set<String> = emptySet(),
     val customAllowedDomains: Set<String> = emptySet(),
     val hasPinLock: Boolean = false,
+    val isDarkTheme: Boolean = true,
     val lastSyncTimestamp: Long = 0L,
     val recentLogs: List<QueryLogEntry> = emptyList()
 )
@@ -61,6 +62,7 @@ class ShieldRepository(context: Context) {
             customBlockedDomains = prefs.customBlockedDomains,
             customAllowedDomains = prefs.customAllowedDomains,
             hasPinLock = prefs.hasPin(),
+            isDarkTheme = prefs.isDarkTheme,
             lastSyncTimestamp = prefs.lastSyncTimestamp
         )
     )
@@ -104,6 +106,11 @@ class ShieldRepository(context: Context) {
     fun setUpstreamDnsMode(mode: UpstreamDnsMode) {
         prefs.upstreamDnsMode = mode
         _uiState.update { it.copy(upstreamDnsMode = mode) }
+    }
+
+    fun setDarkTheme(isDark: Boolean) {
+        prefs.isDarkTheme = isDark
+        _uiState.update { it.copy(isDarkTheme = isDark) }
     }
 
     fun addCustomBlockedDomain(rawDomain: String): Boolean {

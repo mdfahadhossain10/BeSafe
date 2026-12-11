@@ -101,6 +101,10 @@ class ShieldPreferences(context: Context) {
         get() = prefs.getLong(KEY_LAST_SYNC, 0L)
         set(value) = prefs.edit().putLong(KEY_LAST_SYNC, value).apply()
 
+    var isDarkTheme: Boolean
+        get() = prefs.getBoolean(KEY_DARK_THEME, true)
+        set(value) = prefs.edit().putBoolean(KEY_DARK_THEME, value).apply()
+
     fun hasPin(): Boolean = !prefs.getString(KEY_PIN_HASH, null).isNullOrEmpty()
 
     fun setPin(pin: String) {
@@ -150,5 +154,6 @@ class ShieldPreferences(context: Context) {
         private const val KEY_LAST_SYNC = "last_sync"
         private const val KEY_PIN_HASH = "pin_hash"
         private const val KEY_PIN_SALT = "pin_salt"
+        private const val KEY_DARK_THEME = "dark_theme"
     }
 }

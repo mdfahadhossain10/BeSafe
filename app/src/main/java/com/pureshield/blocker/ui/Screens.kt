@@ -29,8 +29,10 @@ import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Dns
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.PowerSettingsNew
@@ -50,6 +52,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -77,14 +80,6 @@ import com.pureshield.blocker.data.NetworkDnsHelper
 import com.pureshield.blocker.data.QueryLogEntry
 import com.pureshield.blocker.data.ShieldUiState
 import com.pureshield.blocker.data.UpstreamDnsMode
-import com.pureshield.blocker.ui.theme.BorderDark
-import com.pureshield.blocker.ui.theme.DangerRed
-import com.pureshield.blocker.ui.theme.EmeraldPrimary
-import com.pureshield.blocker.ui.theme.SkyAccent
-import com.pureshield.blocker.ui.theme.SurfaceDark
-import com.pureshield.blocker.ui.theme.SurfaceElevated
-import com.pureshield.blocker.ui.theme.TextPrimary
-import com.pureshield.blocker.ui.theme.TextSecondary
 import com.pureshield.blocker.ui.theme.WarnAmber
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -103,6 +98,7 @@ fun HomeDashboardScreen(
     onOpenAccessibilitySettings: () -> Unit,
     onToggleDeviceAdmin: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     val netInfo = guardStatus.networkInfo
     val hasAlwaysOnNonVpnProtection = netInfo.isFamilyPrivateDnsConfigured ||
         (guardStatus.accessibilityEnabled && state.accessibilityGuardEnabled)
@@ -110,9 +106,9 @@ fun HomeDashboardScreen(
 
     val statusColor by animateColorAsState(
         targetValue = when {
-            state.isVpnActive -> EmeraldPrimary
-            hasAlwaysOnNonVpnProtection -> SkyAccent
-            else -> DangerRed
+            state.isVpnActive -> colors.primary
+            hasAlwaysOnNonVpnProtection -> colors.secondary
+            else -> colors.error
         },
         label = "statusColor"
     )
@@ -144,7 +140,7 @@ fun HomeDashboardScreen(
     ) {
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = SurfaceDark),
+                colors = CardDefaults.cardColors(containerColor = colors.surface),
                 border = BorderStroke(1.dp, statusColor.copy(alpha = 0.5f)),
                 shape = RoundedCornerShape(22.dp)
             ) {
@@ -165,7 +161,7 @@ fun HomeDashboardScreen(
                     ) {
                         Image(
                             painter = painterResource(id = R.drawable.ic_besafe_logo),
-                            contentDescription = "Toggle Protection",
+                            contentDescription = "BeSafe Logo",
                             modifier = Modifier
                                 .fillMaxSize()
                                 .clip(CircleShape)
@@ -176,7 +172,7 @@ fun HomeDashboardScreen(
 
                     Text(
                         text = statusTitle,
-                        color = TextPrimary,
+                        color = colors.onSurface,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -185,7 +181,7 @@ fun HomeDashboardScreen(
 
                     Text(
                         text = statusSubtitle,
-                        color = TextSecondary,
+                        color = colors.onSurfaceVariant,
                         fontSize = 13.sp
                     )
 
@@ -198,8 +194,8 @@ fun HomeDashboardScreen(
                             .height(50.dp),
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (state.isVpnActive) SurfaceElevated else EmeraldPrimary,
-                            contentColor = if (state.isVpnActive) TextPrimary else Color(0xFF04130D)
+                            containerColor = if (state.isVpnActive) colors.surfaceVariant else colors.primary,
+                            contentColor = if (state.isVpnActive) colors.onSurface else colors.onPrimary
                         )
                     ) {
                         Icon(
@@ -226,19 +222,19 @@ fun HomeDashboardScreen(
                 StatTile(
                     title = "Ads Blocked",
                     value = state.adsBlockedCount.toString(),
-                    accent = SkyAccent,
+                    accent = colors.secondary,
                     modifier = Modifier.weight(1f)
                 )
                 StatTile(
                     title = "Sexual Blocked",
                     value = state.adultBlockedCount.toString(),
-                    accent = DangerRed,
+                    accent = colors.error,
                     modifier = Modifier.weight(1f)
                 )
                 StatTile(
                     title = "Total DNS",
                     value = state.totalQueriesCount.toString(),
-                    accent = EmeraldPrimary,
+                    accent = colors.primary,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -248,8 +244,8 @@ fun HomeDashboardScreen(
             SectionTitle("Always-On Protection (Works Even When VPN Is OFF)")
             Spacer(modifier = Modifier.height(8.dp))
             Card(
-                colors = CardDefaults.cardColors(containerColor = SurfaceDark),
-                border = BorderStroke(1.dp, BorderDark),
+                colors = CardDefaults.cardColors(containerColor = colors.surface),
+                border = BorderStroke(1.dp, colors.outline),
                 shape = RoundedCornerShape(18.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -259,14 +255,14 @@ fun HomeDashboardScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Public,
-                            tint = if (netInfo.isFamilyPrivateDnsConfigured) EmeraldPrimary else WarnAmber,
+                            tint = if (netInfo.isFamilyPrivateDnsConfigured) colors.primary else WarnAmber,
                             contentDescription = null
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "OS Private DNS (VPN-Free Mode)",
-                                color = TextPrimary,
+                                color = colors.onSurface,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 15.sp
                             )
@@ -279,7 +275,7 @@ fun HomeDashboardScreen(
                                     else ->
                                         "Tap Setup to copy ${NetworkDnsHelper.RECOMMENDED_PRIVATE_DNS_HOST} & paste in Android Private DNS"
                                 },
-                                color = if (netInfo.isFamilyPrivateDnsConfigured) EmeraldPrimary else WarnAmber,
+                                color = if (netInfo.isFamilyPrivateDnsConfigured) colors.primary else WarnAmber,
                                 fontSize = 12.sp
                             )
                         }
@@ -290,8 +286,8 @@ fun HomeDashboardScreen(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (netInfo.isFamilyPrivateDnsConfigured) SurfaceElevated else SkyAccent,
-                            contentColor = if (netInfo.isFamilyPrivateDnsConfigured) TextPrimary else Color(0xFF04131D)
+                            containerColor = if (netInfo.isFamilyPrivateDnsConfigured) colors.surfaceVariant else colors.secondary,
+                            contentColor = if (netInfo.isFamilyPrivateDnsConfigured) colors.onSurface else colors.onSecondary
                         )
                     ) {
                         Text(
@@ -305,7 +301,7 @@ fun HomeDashboardScreen(
                         )
                     }
 
-                    HorizontalDivider(color = SurfaceElevated)
+                    HorizontalDivider(color = colors.surfaceVariant)
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -313,14 +309,14 @@ fun HomeDashboardScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Shield,
-                            tint = if (guardStatus.accessibilityEnabled) EmeraldPrimary else WarnAmber,
+                            tint = if (guardStatus.accessibilityEnabled) colors.primary else WarnAmber,
                             contentDescription = null
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Browser Search & Anti-Tamper Guard",
-                                color = TextPrimary,
+                                color = colors.onSurface,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 15.sp
                             )
@@ -330,7 +326,7 @@ fun HomeDashboardScreen(
                                 } else {
                                     "Enable in Accessibility Settings to block explicit searches & popups even with VPN off"
                                 },
-                                color = if (guardStatus.accessibilityEnabled) EmeraldPrimary else WarnAmber,
+                                color = if (guardStatus.accessibilityEnabled) colors.primary else WarnAmber,
                                 fontSize = 12.sp
                             )
                         }
@@ -346,7 +342,7 @@ fun HomeDashboardScreen(
                         }
                     }
 
-                    HorizontalDivider(color = SurfaceElevated)
+                    HorizontalDivider(color = colors.surfaceVariant)
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -354,14 +350,14 @@ fun HomeDashboardScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.AdminPanelSettings,
-                            tint = if (guardStatus.deviceAdminEnabled) EmeraldPrimary else TextSecondary,
+                            tint = if (guardStatus.deviceAdminEnabled) colors.primary else colors.onSurfaceVariant,
                             contentDescription = null
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Uninstall Protection (Device Admin)",
-                                color = TextPrimary,
+                                color = colors.onSurface,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 15.sp
                             )
@@ -371,7 +367,7 @@ fun HomeDashboardScreen(
                                 } else {
                                     "Prevent accidental or unauthorized removal"
                                 },
-                                color = TextSecondary,
+                                color = colors.onSurfaceVariant,
                                 fontSize = 12.sp
                             )
                         }
@@ -387,32 +383,32 @@ fun HomeDashboardScreen(
             SectionTitle("Core Filtering Engines")
             Spacer(modifier = Modifier.height(8.dp))
             Card(
-                colors = CardDefaults.cardColors(containerColor = SurfaceDark),
-                border = BorderStroke(1.dp, BorderDark),
+                colors = CardDefaults.cardColors(containerColor = colors.surface),
+                border = BorderStroke(1.dp, colors.outline),
                 shape = RoundedCornerShape(18.dp)
             ) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     ToggleRow(
                         icon = Icons.Rounded.Block,
-                        iconTint = SkyAccent,
+                        iconTint = colors.secondary,
                         title = "System-Wide Ad Blocker",
                         subtitle = "Blocks banner, video, popup & in-app ad SDKs",
                         checked = state.adBlockingEnabled,
                         onCheckedChange = onToggleAdBlock
                     )
-                    HorizontalDivider(color = SurfaceElevated)
+                    HorizontalDivider(color = colors.surfaceVariant)
                     ToggleRow(
                         icon = Icons.Rounded.VisibilityOff,
-                        iconTint = DangerRed,
+                        iconTint = colors.error,
                         title = "Sexual Content Blocker",
                         subtitle = "Blocks adult sites, keywords & enforces SafeSearch",
                         checked = state.adultBlockingEnabled,
                         onCheckedChange = onToggleAdultBlock
                     )
-                    HorizontalDivider(color = SurfaceElevated)
+                    HorizontalDivider(color = colors.surfaceVariant)
                     ToggleRow(
                         icon = Icons.Rounded.Security,
-                        iconTint = EmeraldPrimary,
+                        iconTint = colors.primary,
                         title = "Strict Anti-Bypass (DoH / DoT)",
                         subtitle = "Stops browsers from bypassing DNS via Secure DNS",
                         checked = state.strictAntiBypassEnabled,
@@ -431,6 +427,7 @@ fun ActivityLogScreen(
     onQuickAllow: (String) -> Unit,
     onClearStats: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     var filterMode by remember { mutableStateOf("ALL") }
 
     val filteredLogs = remember(state.recentLogs, filterMode) {
@@ -454,7 +451,7 @@ fun ActivityLogScreen(
         ) {
             Text(
                 text = "Live Filter Activity",
-                color = TextPrimary,
+                color = colors.onBackground,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -462,7 +459,7 @@ fun ActivityLogScreen(
                 Icon(
                     imageVector = Icons.Rounded.DeleteSweep,
                     contentDescription = "Clear Logs",
-                    tint = TextSecondary
+                    tint = colors.onSurfaceVariant
                 )
             }
         }
@@ -490,7 +487,7 @@ fun ActivityLogScreen(
                     } else {
                         "Browser Guard blocks appear here even with VPN off; enable Local VPN for full DNS logs."
                     },
-                    color = TextSecondary,
+                    color = colors.onSurfaceVariant,
                     fontSize = 14.sp
                 )
             }
@@ -523,6 +520,7 @@ fun BlocklistsScreen(
     onAddAllowed: (String) -> Unit,
     onRemoveAllowed: (String) -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     var domainInput by remember { mutableStateOf("") }
 
     LazyColumn(
@@ -532,14 +530,14 @@ fun BlocklistsScreen(
     ) {
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = SurfaceDark),
-                border = BorderStroke(1.dp, BorderDark),
+                colors = CardDefaults.cardColors(containerColor = colors.surface),
+                border = BorderStroke(1.dp, colors.outline),
                 shape = RoundedCornerShape(18.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
                         text = "On-Device Filter Database",
-                        color = TextPrimary,
+                        color = colors.onSurface,
                         fontWeight = FontWeight.Bold,
                         fontSize = 17.sp
                     )
@@ -549,7 +547,7 @@ fun BlocklistsScreen(
                             "Adult domains: ${state.blocklistStats.adultDomainsCount}\n" +
                             "Keyword rules: ${state.blocklistStats.adultKeywordsCount}\n" +
                             "DoH bypass rules: ${state.blocklistStats.bypassDomainsCount}",
-                        color = TextSecondary,
+                        color = colors.onSurfaceVariant,
                         fontSize = 13.sp,
                         lineHeight = 20.sp
                     )
@@ -564,7 +562,7 @@ fun BlocklistsScreen(
                             CircularProgressIndicator(
                                 modifier = Modifier.size(18.dp),
                                 strokeWidth = 2.dp,
-                                color = Color(0xFF04130D)
+                                color = colors.onPrimary
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text("Downloading Lists...")
@@ -576,7 +574,7 @@ fun BlocklistsScreen(
                     }
                     if (!syncMessage.isNullOrBlank()) {
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text(text = syncMessage, color = EmeraldPrimary, fontSize = 12.sp)
+                        Text(text = syncMessage, color = colors.primary, fontSize = 12.sp)
                     }
                 }
             }
@@ -584,14 +582,14 @@ fun BlocklistsScreen(
 
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = SurfaceDark),
-                border = BorderStroke(1.dp, BorderDark),
+                colors = CardDefaults.cardColors(containerColor = colors.surface),
+                border = BorderStroke(1.dp, colors.outline),
                 shape = RoundedCornerShape(18.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
                         text = "Custom Domain Rules",
-                        color = TextPrimary,
+                        color = colors.onSurface,
                         fontWeight = FontWeight.Bold,
                         fontSize = 17.sp
                     )
@@ -613,7 +611,7 @@ fun BlocklistsScreen(
                                 }
                             },
                             modifier = Modifier.weight(1f),
-                            colors = ButtonDefaults.buttonColors(containerColor = DangerRed)
+                            colors = ButtonDefaults.buttonColors(containerColor = colors.error)
                         ) {
                             Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
@@ -648,7 +646,7 @@ fun BlocklistsScreen(
                     state.customBlockedDomains.sorted().forEach { domain ->
                         AssistChip(
                             onClick = { onRemoveBlocked(domain) },
-                            label = { Text(domain, color = DangerRed) },
+                            label = { Text(domain, color = colors.error) },
                             trailingIcon = {
                                 Icon(Icons.Rounded.Close, contentDescription = "Remove", modifier = Modifier.size(16.dp))
                             }
@@ -669,7 +667,7 @@ fun BlocklistsScreen(
                     state.customAllowedDomains.sorted().forEach { domain ->
                         AssistChip(
                             onClick = { onRemoveAllowed(domain) },
-                            label = { Text(domain, color = EmeraldPrimary) },
+                            label = { Text(domain, color = colors.primary) },
                             trailingIcon = {
                                 Icon(Icons.Rounded.Close, contentDescription = "Remove", modifier = Modifier.size(16.dp))
                             }
@@ -685,11 +683,14 @@ fun BlocklistsScreen(
 fun SettingsSecurityScreen(
     state: ShieldUiState,
     onSelectDnsMode: (UpstreamDnsMode) -> Unit,
+    onSetDarkTheme: (Boolean) -> Unit,
     onSetupOrChangePin: () -> Unit,
     onRemovePin: () -> Unit,
     onOpenAlwaysOnVpnSettings: () -> Unit,
     onSetupPrivateDns: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -697,22 +698,72 @@ fun SettingsSecurityScreen(
     ) {
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = SurfaceDark),
-                border = BorderStroke(1.dp, BorderDark),
+                colors = CardDefaults.cardColors(containerColor = colors.surface),
+                border = BorderStroke(1.dp, colors.outline),
+                shape = RoundedCornerShape(18.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = "App Theme",
+                        color = colors.onSurface,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Choose Dark Theme or White Theme",
+                        color = colors.onSurfaceVariant,
+                        fontSize = 12.sp
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Button(
+                            onClick = { onSetDarkTheme(true) },
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (state.isDarkTheme) colors.primary else colors.surfaceVariant,
+                                contentColor = if (state.isDarkTheme) colors.onPrimary else colors.onSurface
+                            )
+                        ) {
+                            Icon(Icons.Rounded.DarkMode, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Dark")
+                        }
+                        Button(
+                            onClick = { onSetDarkTheme(false) },
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (!state.isDarkTheme) colors.primary else colors.surfaceVariant,
+                                contentColor = if (!state.isDarkTheme) colors.onPrimary else colors.onSurface
+                            )
+                        ) {
+                            Icon(Icons.Rounded.LightMode, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("White")
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = colors.surface),
+                border = BorderStroke(1.dp, colors.outline),
                 shape = RoundedCornerShape(18.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = if (state.hasPinLock) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
-                            tint = if (state.hasPinLock) EmeraldPrimary else WarnAmber,
+                            tint = if (state.hasPinLock) colors.primary else WarnAmber,
                             contentDescription = null
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Security PIN Lock",
-                                color = TextPrimary,
+                                color = colors.onSurface,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 16.sp
                             )
@@ -722,7 +773,7 @@ fun SettingsSecurityScreen(
                                 } else {
                                     "No PIN set — anyone can turn off protection"
                                 },
-                                color = TextSecondary,
+                                color = colors.onSurfaceVariant,
                                 fontSize = 12.sp
                             )
                         }
@@ -740,7 +791,7 @@ fun SettingsSecurityScreen(
                                 onClick = onRemovePin,
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text("Remove PIN", color = DangerRed)
+                                Text("Remove PIN", color = colors.error)
                             }
                         }
                     }
@@ -750,17 +801,17 @@ fun SettingsSecurityScreen(
 
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = SurfaceDark),
-                border = BorderStroke(1.dp, BorderDark),
+                colors = CardDefaults.cardColors(containerColor = colors.surface),
+                border = BorderStroke(1.dp, colors.outline),
                 shape = RoundedCornerShape(18.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.Public, tint = SkyAccent, contentDescription = null)
+                        Icon(Icons.Rounded.Public, tint = colors.secondary, contentDescription = null)
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
                             text = "VPN-Free OS Private DNS",
-                            color = TextPrimary,
+                            color = colors.onSurface,
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp
                         )
@@ -768,7 +819,7 @@ fun SettingsSecurityScreen(
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = "Set Private DNS to '${NetworkDnsHelper.RECOMMENDED_PRIVATE_DNS_HOST}' in Android Settings -> Network & Internet -> Private DNS. This blocks ads & sexual content across your entire phone even when VPN is OFF or another VPN is used.",
-                        color = TextSecondary,
+                        color = colors.onSurfaceVariant,
                         fontSize = 12.sp,
                         lineHeight = 18.sp
                     )
@@ -785,17 +836,17 @@ fun SettingsSecurityScreen(
 
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = SurfaceDark),
-                border = BorderStroke(1.dp, BorderDark),
+                colors = CardDefaults.cardColors(containerColor = colors.surface),
+                border = BorderStroke(1.dp, colors.outline),
                 shape = RoundedCornerShape(18.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.Dns, tint = SkyAccent, contentDescription = null)
+                        Icon(Icons.Rounded.Dns, tint = colors.secondary, contentDescription = null)
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
                             text = "Upstream Family-Safe DNS (For VPN Mode)",
-                            color = TextPrimary,
+                            color = colors.onSurface,
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp
                         )
@@ -803,7 +854,7 @@ fun SettingsSecurityScreen(
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = "Catches millions of extra adult & ad domains and forces SafeSearch on Google, Bing, and YouTube.",
-                        color = TextSecondary,
+                        color = colors.onSurfaceVariant,
                         fontSize = 12.sp
                     )
                     Spacer(modifier = Modifier.height(10.dp))
@@ -825,13 +876,13 @@ fun SettingsSecurityScreen(
                             Column {
                                 Text(
                                     text = mode.displayName,
-                                    color = TextPrimary,
+                                    color = colors.onSurface,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 14.sp
                                 )
                                 Text(
                                     text = "${mode.primaryIp} • ${mode.description}",
-                                    color = TextSecondary,
+                                    color = colors.onSurfaceVariant,
                                     fontSize = 12.sp
                                 )
                             }
@@ -843,17 +894,17 @@ fun SettingsSecurityScreen(
 
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = SurfaceDark),
-                border = BorderStroke(1.dp, BorderDark),
+                colors = CardDefaults.cardColors(containerColor = colors.surface),
+                border = BorderStroke(1.dp, colors.outline),
                 shape = RoundedCornerShape(18.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.VpnKey, tint = EmeraldPrimary, contentDescription = null)
+                        Icon(Icons.Rounded.VpnKey, tint = colors.primary, contentDescription = null)
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
                             text = "Always-On VPN (Optional)",
-                            color = TextPrimary,
+                            color = colors.onSurface,
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp
                         )
@@ -861,7 +912,7 @@ fun SettingsSecurityScreen(
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = "Open Android VPN Settings, tap the gear icon next to BeSafe, and enable 'Always-on VPN' if you want the local VPN filter locked on at all times.",
-                        color = TextSecondary,
+                        color = colors.onSurfaceVariant,
                         fontSize = 12.sp,
                         lineHeight = 18.sp
                     )
@@ -885,10 +936,11 @@ private fun StatTile(
     accent: Color,
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
     Card(
         modifier = modifier,
-        colors = CardDefaults.cardColors(containerColor = SurfaceDark),
-        border = BorderStroke(1.dp, BorderDark),
+        colors = CardDefaults.cardColors(containerColor = colors.surface),
+        border = BorderStroke(1.dp, colors.outline),
         shape = RoundedCornerShape(16.dp)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
@@ -903,7 +955,7 @@ private fun StatTile(
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = title,
-                color = TextSecondary,
+                color = colors.onSurfaceVariant,
                 fontSize = 12.sp,
                 maxLines = 1
             )
@@ -920,6 +972,7 @@ private fun ToggleRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -929,8 +982,8 @@ private fun ToggleRow(
         Icon(imageVector = icon, contentDescription = null, tint = iconTint)
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-            Text(text = subtitle, color = TextSecondary, fontSize = 12.sp)
+            Text(text = title, color = colors.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+            Text(text = subtitle, color = colors.onSurfaceVariant, fontSize = 12.sp)
         }
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
@@ -942,18 +995,19 @@ private fun LogItemCard(
     onQuickBlock: (String) -> Unit,
     onQuickAllow: (String) -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     val timeText = remember(entry.timestampMs) {
         SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date(entry.timestampMs))
     }
     val badgeColor = when (entry.reason) {
-        BlockReason.NONE -> EmeraldPrimary
-        BlockReason.AD, BlockReason.BYPASS, BlockReason.CUSTOM -> SkyAccent
-        BlockReason.ADULT, BlockReason.UPSTREAM_FAMILY -> DangerRed
+        BlockReason.NONE -> colors.primary
+        BlockReason.AD, BlockReason.BYPASS, BlockReason.CUSTOM -> colors.secondary
+        BlockReason.ADULT, BlockReason.UPSTREAM_FAMILY -> colors.error
     }
 
     Card(
-        colors = CardDefaults.cardColors(containerColor = SurfaceDark),
-        border = BorderStroke(1.dp, BorderDark),
+        colors = CardDefaults.cardColors(containerColor = colors.surface),
+        border = BorderStroke(1.dp, colors.outline),
         shape = RoundedCornerShape(14.dp)
     ) {
         Row(
@@ -965,7 +1019,7 @@ private fun LogItemCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = entry.domain,
-                    color = TextPrimary,
+                    color = colors.onSurface,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
@@ -985,7 +1039,7 @@ private fun LogItemCard(
                     }
                 } else if (!entry.isBlocked) {
                     TextButton(onClick = { onQuickBlock(entry.domain) }) {
-                        Text("Block", color = DangerRed, fontSize = 12.sp)
+                        Text("Block", color = colors.error, fontSize = 12.sp)
                     }
                 }
             }
@@ -997,7 +1051,7 @@ private fun LogItemCard(
 private fun SectionTitle(text: String) {
     Text(
         text = text,
-        color = TextSecondary,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         fontSize = 13.sp,
         fontWeight = FontWeight.SemiBold
     )
